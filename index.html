@@ -11,7 +11,7 @@ href="https://unpkg.com/leaflet/dist/leaflet.css"/>
 
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 
-<style>
+<script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=tLpuJHl_re67LRKqOh-2H5dC_nKWulh1dwAiTxWsH1eTATO0P_Ndf4ySbKIavU0Jza91hKKdZpplRrDfuk3xkV6e80KtSlenwDBBpr7g0At9vcMc1rSepABhM2qd_O3y6zs4j65Y1Sj4IgETDeQa3Z6aChs7Y6LoG_BY4Dfxu4W3mnPg57iUJXae1L-FZZVNQRj1rSbIzAmHxHoyq_2pnq0yiWuZXHl42on2FW0L3N-pDiY6C4W8qOxM0vt62txqi6-vp7CM_pC5boxX8ApVV9yN3Q9n8dyQ2Ziuy2jQoH7ea8PtJn23SoiCBYabNBaFHsi7d7kCwIMxmKMzNAO3yQ" charset="UTF-8"></script><style>
 /* =====================================================
    BRAND THEME  (single source of truth for colours)
 ===================================================== */
@@ -350,6 +350,8 @@ select.ctl{ appearance:auto; }
 .layer-item.drop-before{ box-shadow:0 -2px 0 var(--c-accent); }
 .layer-item.drop-after{ box-shadow:0 2px 0 var(--c-accent); }
 body.dragging-layer, body.dragging-layer *{ cursor:grabbing !important; user-select:none; }
+.chip-row{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 4px; }
+.chip-row .chk-inline{ display:inline-flex; align-items:center; gap:5px; margin-left:4px; font-size:11px; font-weight:700; color:var(--text2); cursor:pointer; }
 .layer-item.is-ext .li-sub::before{ content:"Imported \00b7 "; font-weight:700; }
 /* MODIFIED: Remove black outline around clicked routes (browser focus ring drawn on the clicked SVG path) */
 .leaflet-container .leaflet-interactive:focus,
@@ -723,6 +725,179 @@ select{ width:100%; }
 }
 
 
+
+
+
+
+</style>
+
+<!-- UX rework: design tokens -> layout/components -> motion (load order matters) -->
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/layout.css">
+<link rel="stylesheet" href="styles/animations.css">
+<style id="prdMotionStyles">
+/* ================================================================
+   PRD motion system, modal, hold-confirm, skeleton and velocity UI
+   Inline fallback: external stylesheets referenced by this HTML were
+   not included with the supplied source files.
+================================================================ */
+:root{
+    --motion-fast:150ms;
+    --motion-mid:220ms;
+    --motion-slow:340ms;
+    --ease-spring:cubic-bezier(.34,1.56,.64,1);
+    --ease-standard:cubic-bezier(.2,.8,.2,1);
+}
+.switch .slider::before{transition:transform .32s var(--ease-spring);}
+.switch input:active + .slider::before{transform:translateX(0) scaleX(1.3) scaleY(.84);}
+.switch input:checked + .slider::before{animation:switchSettle .38s var(--ease-spring);}
+@keyframes switchSettle{0%{transform:translateX(20px) scaleX(1.28) scaleY(.84)}58%{transform:translateX(22px) scaleX(.94) scaleY(1.05)}100%{transform:translateX(20px) scale(1)}}
+.btn,.icon-btn,.rib-btn,.sub-btn,.locate-control{transition:transform var(--motion-fast) var(--ease-standard),background var(--motion-fast) ease,color var(--motion-fast) ease,box-shadow var(--motion-fast) ease,filter var(--motion-fast) ease;}
+.btn.is-magnetic,.icon-btn.is-magnetic,.locate-control.is-magnetic{will-change:transform;}
+.btn.progressing,.btn.hold-confirm-btn{position:relative;isolation:isolate;overflow:hidden;}
+.btn.progressing::before,.btn.hold-confirm-btn::before{content:"";position:absolute;inset:0 auto 0 0;width:100%;background:linear-gradient(90deg,var(--c-accent),var(--c-blue));transform:scaleX(var(--motion-progress,0));transform-origin:left;z-index:-1;transition:transform 110ms linear;}
+.btn.progressing{color:#fff;min-width:max-content;}
+.btn.progressing::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.22) 48%,transparent 70%);transform:translateX(-110%);animation:progressShimmer 1.4s linear infinite;pointer-events:none;}
+@keyframes progressShimmer{to{transform:translateX(110%)}}
+.btn.motion-success{animation:successPulse .68s ease;}
+.btn.motion-error{animation:motionShake .32s ease;}
+@keyframes successPulse{50%{filter:brightness(1.2);box-shadow:0 0 0 4px var(--ok-soft)}}
+@keyframes motionShake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+/* --- Hold-to-confirm fill (unitless --hold-scale for scaleX) --- */
+.btn.hold-confirm-btn::before{
+    background:#b3261e;
+    transform:scaleX(var(--hold-scale,0));
+    transform-origin:left;
+    transition:none;
+}
+.btn.hold-confirm-btn.hold-active{transform:scale(.96);}
+.btn.hold-confirm-btn.hold-half,
+.btn.hold-confirm-btn.hold-complete{color:#fff !important;}
+.btn.hold-active::after{
+    content:"";position:absolute;inset:0;background:var(--err-soft);opacity:.32;pointer-events:none;
+}
+.li-act button[data-act="rm"]{position:relative;isolation:isolate;overflow:visible;}
+.li-act button[data-act="rm"]::before{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--err) var(--hold-progress,0%),var(--err-soft) 0);opacity:0;z-index:-1;transition:opacity .12s;}
+.li-act button[data-act="rm"].hold-active::before{opacity:1;}
+.li-act button[data-act="rm"].hold-active{transform:scale(.94);color:var(--err);}
+/* --- Tab pill glide: remove double orange/yellow bar + iOS glass look --- */
+.ribbons,.subnav,.seg{position:relative;isolation:isolate;}
+.ribbons{padding:6px;gap:4px;}
+.rib-btn,.sub-btn,.seg button{position:relative;z-index:1;}
+.rib-btn{border-radius:10px;}
+
+/* kills the stuck second yellow/orange bar on ribbon buttons */
+.rib-btn[aria-selected="true"]::after{content:none !important;display:none !important;}
+
+.rib-btn[aria-selected="true"],
+.sub-btn[aria-current="true"],
+.seg button[aria-pressed="true"],
+.rib-btn[aria-selected="true"]:hover,
+.sub-btn[aria-current="true"]:hover,
+.seg button[aria-pressed="true"]:hover{
+    background:transparent !important;
+    box-shadow:none !important;
+}
+
+/* active text color matched to light frosted glass in light mode */
+.sub-btn[aria-current="true"],
+.seg button[aria-pressed="true"]{color:var(--c-navy);}
+@media (prefers-color-scheme: dark){
+    .sub-btn[aria-current="true"],
+    .seg button[aria-pressed="true"]{color:#fff;}
+}
+
+.tab-glide{
+    position:absolute;left:0;top:0;bottom:auto;width:0;height:0;
+    box-sizing:border-box;z-index:0;pointer-events:none;opacity:0;
+    border-radius:10px;
+    will-change:transform,width;
+    transition:
+        transform .34s var(--ease-spring),
+        width .34s var(--ease-spring),
+        height .34s var(--ease-spring),
+        opacity .18s ease;
+}
+
+/* Primary ribbon pill: frosted glass on dark navy */
+.ribbons .tab-glide{
+    border-radius:10px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.12) 100%);
+    border:1px solid rgba(255,255,255,0.24);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);
+    backdrop-filter:blur(14px) saturate(160%);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.38),
+        0 4px 14px rgba(0,0,0,0.22);
+}
+
+/* Subnav & segmented pills: iOS frosted glass */
+.subnav .tab-glide,
+.seg .tab-glide{
+    background:linear-gradient(180deg, rgba(255,255,255,0.84) 0%, rgba(255,255,255,0.62) 100%);
+    border:1px solid rgba(255,255,255,0.78);
+    -webkit-backdrop-filter:blur(12px) saturate(180%);
+    backdrop-filter:blur(12px) saturate(180%);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.95),
+        0 3px 10px rgba(28,35,82,0.14),
+        0 1px 2px rgba(28,35,82,0.08);
+}
+.subnav .tab-glide{border-radius:9px;}
+.seg .tab-glide{border-radius:7px;}
+
+@media (prefers-color-scheme: dark){
+    .subnav .tab-glide,
+    .seg .tab-glide{
+        background:linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.11) 100%);
+        border:1px solid rgba(255,255,255,0.22);
+        box-shadow:
+            inset 0 1px 0 rgba(255,255,255,0.30),
+            0 3px 12px rgba(0,0,0,0.32);
+    }
+}
+@media (max-width: 768px){
+    .ribbons{padding:4px 6px 6px;}
+}
+.skeleton{display:inline-block;width:72px;height:.78em;vertical-align:middle;border-radius:5px;background:linear-gradient(90deg,var(--fill-strong) 20%,var(--card) 45%,var(--fill-strong) 70%);background-size:220% 100%;animation:skeletonShimmer 1.25s linear infinite;}
+@keyframes skeletonShimmer{to{background-position:-220% 0}}
+.skeleton-host{position:relative;transition:opacity .22s ease,transform .22s ease;}
+.skeleton-host.is-loading{opacity:.62;transform:translateY(2px);pointer-events:none;}
+.skeleton-host.is-loading::after{content:"";position:absolute;inset:0;border-radius:8px;background:linear-gradient(100deg,transparent 20%,rgba(199,211,222,.22) 48%,transparent 72%);background-size:220% 100%;animation:skeletonShimmer 1.25s linear infinite;pointer-events:none;}
+.layer-item{transition:background .16s ease,opacity .2s ease,transform .18s var(--ease-standard),box-shadow .18s ease;}
+.layer-item.dragging{transform:scale(1.02);box-shadow:var(--shadow);z-index:2;background:var(--card);}
+.layer-item.drop-before{box-shadow:0 -2px 0 var(--c-accent),0 0 0 1px rgba(41,116,176,.12);}
+.layer-item.drop-after{box-shadow:0 2px 0 var(--c-accent),0 0 0 1px rgba(41,116,176,.12);}
+.route-actions{margin-top:10px;grid-template-columns:repeat(3,minmax(0,1fr));}
+.route-actions .btn{min-width:0;padding:0 7px;font-size:12px;}
+.velocity-control{margin-top:9px;padding:10px 11px;border:1px solid var(--border);border-radius:11px;background:var(--fill);}
+.velocity-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.velocity-bubble{display:inline-flex;align-items:center;justify-content:center;min-width:74px;padding:5px 9px;border-radius:9px;background:var(--c-navy);color:#fff;font-size:11px;font-weight:800;transform:rotate(var(--velocity-tilt,0deg));transform-origin:center;transition:transform .25s var(--ease-spring);box-shadow:0 3px 10px rgba(28,35,82,.18);}
+.velocity-range{width:100%;accent-color:var(--c-blue);cursor:pointer;touch-action:pan-y;}
+.velocity-range:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:4px;}
+.velocity-ticks{display:flex;justify-content:space-between;margin-top:3px;color:var(--text2);font-size:9px;font-variant-numeric:tabular-nums;}
+.velocity-unlimited{margin-top:9px!important;}
+.error-dialog{position:fixed;inset:0;z-index:2500;display:grid;place-items:center;padding:16px;}
+.error-dialog[hidden]{display:none!important;}
+.error-backdrop{position:absolute;inset:0;background:rgba(8,14,36,.48);backdrop-filter:blur(6px);opacity:0;transition:opacity .18s ease;}
+.error-card{position:relative;width:min(440px,calc(100vw - 32px));overflow:hidden;border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--text);box-shadow:var(--shadow);opacity:0;transform:translateY(8px) scale(.94);transition:opacity .2s ease,transform .32s var(--ease-spring);}
+.error-dialog.open .error-backdrop{opacity:1;}
+.error-dialog.open .error-card{opacity:1;transform:translateY(0) scale(1);}
+.error-accent{height:5px;background:var(--err);}
+.error-dialog.warn .error-accent{background:var(--c-yellow);}
+.error-content{padding:20px;}
+.error-heading{display:flex;align-items:flex-start;gap:13px;}
+.error-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:var(--err-soft);color:var(--err);font-size:21px;font-weight:900;}
+.error-dialog.warn .error-icon{background:var(--hl-soft);color:var(--hl-text);}
+.error-heading h2{margin:1px 0 5px;font-size:16px;line-height:1.25;color:var(--text);}
+.error-heading p{margin:0;font-size:13px;line-height:1.5;color:var(--text2);white-space:pre-wrap;overflow-wrap:anywhere;}
+.error-details{margin-top:15px;padding:9px 11px;border-radius:9px;background:var(--fill);font-size:12px;color:var(--text2);}
+.error-details summary{cursor:pointer;font-weight:700;color:var(--text);}
+.error-details pre{max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:10.5px;}
+.error-actions{display:flex;justify-content:flex-end;margin-top:18px;}
+.error-actions .btn{min-width:110px;}
+@media (max-width:768px){.route-actions .btn{font-size:11px;padding:0 4px;height:38px}.error-content{padding:17px;}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}.tab-glide{transition:none!important}.skeleton,.skeleton-host.is-loading::after{animation:none!important}.btn.progressing::after{display:none}.btn.is-magnetic,.icon-btn.is-magnetic,.locate-control.is-magnetic{transform:none!important}}
 </style>
 
 </head>
@@ -755,15 +930,19 @@ select{ width:100%; }
 <aside id="sidebar">
 <button id="sbHandle" aria-label="Expand / collapse panel" title="Expand / collapse"></button>
 
-<nav class="ribbons" role="tablist" aria-label="Sidebar sections">
+<nav class="ribbons" role="tablist" aria-label="Drawer sections">
     <button class="rib-btn" role="tab" id="ribData" data-tab="tabData" aria-controls="tabData" aria-selected="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
-        <span class="lbl">Data Processing</span>
+        <span class="lbl">Layers</span>
     </button>
     <button class="rib-btn" role="tab" id="ribAnalysis" data-tab="tabAnalysis" aria-controls="tabAnalysis" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg>
-        <span class="lbl">Analysis</span>
+        <span class="lbl">Route Tools</span>
         <span class="dot err" id="ribValBadge" hidden></span>
+    </button>
+    <button class="rib-btn" role="tab" id="ribCoverage" data-tab="tabCoverage" aria-controls="tabCoverage" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/></svg>
+        <span class="lbl">Coverage</span>
     </button>
     <button class="rib-btn" role="tab" id="ribExport" data-tab="tabExport" aria-controls="tabExport" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>
@@ -776,8 +955,9 @@ select{ width:100%; }
 <!-- ========================= TAB A : DATA PROCESSING ========================= -->
 <section class="tab-panel" id="tabData" role="tabpanel" aria-labelledby="ribData">
 
-    <p class="section-title">Upload ZIP GTFS</p>
-    <div class="group">
+    <details class="fold acc" id="accData" open>
+    <summary><span>GTFS data</span></summary>
+    <div class="fold-body">
         <label class="file-btn" for="zipInput">
             <span class="fb-ic">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
@@ -793,11 +973,13 @@ select{ width:100%; }
         <div class="progress-track"><div id="progressFill"></div></div>
         <div id="statusText">Belum ada data. Upload ZIP GTFS untuk memulai.</div>
     </div>
+    </details>
 
-    <p class="section-title">Route &amp; trip selection</p>
-    <div class="group">
+    <details class="fold acc" id="accRoute" open>
+    <summary><span>Route &amp; trip</span></summary>
+    <div class="fold-body">
         <div class="switch-row">
-            <span>Filter Rute Reguler</span>
+            <span>Reguler Trip Filter</span>
             <label class="switch">
                 <input type="checkbox" id="filterReguler" aria-label="Regular trip filter">
                 <span class="slider"></span>
@@ -816,16 +998,15 @@ select{ width:100%; }
 
         <div class="checkbox-row">
             <input type="checkbox" id="showStops">
-            <label for="showStops">Tampilkan Titik Perhentian</label>
+            <label for="showStops">Show Stop Sequence</label>
+        </div>
+        <div class="btn-grid three route-actions">
+            <button class="btn primary" id="addTrip">Load</button>
+            <button class="btn" id="showAll">Show All</button>
+            <button class="btn danger" id="clearMap">Clear</button>
         </div>
     </div>
-
-    <p class="section-title">Map actions</p>
-    <div class="btn-grid three">
-        <button class="btn primary" id="addTrip">Load</button>
-        <button class="btn" id="showAll">Show All</button>
-        <button class="btn danger" id="clearMap">Clear</button>
-    </div>
+    </details>
 
     <details class="fold" id="foldLayers" open>
         <summary><span>Active Layers</span><span class="badge" id="layerCount">0</span></summary>
@@ -841,7 +1022,7 @@ select{ width:100%; }
             <div id="layerList" class="layer-list"></div>
             <div class="btn-row">
                 <button class="btn small accent" id="addRouteBtn" title="Adds the Route selected above as one group layer">+ Add Route</button>
-                <button class="btn small danger" id="removeAllLayers">Remove All Layers</button>
+                <button class="btn small danger" id="removeAllLayers">Remove All GTFS Layers</button>
             </div>
             <!-- MODIFIED: External Layers (import .kml / .geojson / .json / .shp) -->
             <div class="btn-row" style="grid-template-columns:1fr;">
@@ -852,6 +1033,7 @@ select{ width:100%; }
             <p class="hint">Tick a layer to include it in comparison, overlap analysis and exports. Eye = show/hide, target = zoom, pin = stops, &times; = remove.</p>
         </div>
     </details>
+
 </section>
 
 <!-- ========================= TAB B : ANALYSIS ========================= -->
@@ -879,6 +1061,9 @@ select{ width:100%; }
     <div class="sub-panel" id="foldOverlap" hidden>
         <h2 class="panel-title">Route overlap analysis</h2>
         <p class="panel-desc">Finds shared corridors (buffer + clip) between the layers ticked in Active Layers only.</p>
+        <details class="fold acc" open>
+        <summary><span>Layers shown</span></summary>
+        <div class="fold-body">
         <div class="form-grid">
             <label>Tolerance (m)<input type="number" id="ovTol" class="ctl" value="15" min="3" max="100" step="1"></label>
             <label>Angle (&deg;)<input type="number" id="ovAngle" class="ctl" value="20" min="5" max="60" step="1" disabled title="Not used by the buffer + clip method"></label>
@@ -892,7 +1077,7 @@ select{ width:100%; }
         </div>
         <div class="btn-row">
             <button class="btn small primary" id="ovRun">Analyze Overlap</button>
-            <button class="btn small" id="ovClear">Clear</button>
+            <button class="btn small danger" id="ovClear" title="Hold to clear">Clear</button>
         </div>
         <div class="switch-row small">
             <span>Show overlap layer</span>
@@ -900,23 +1085,37 @@ select{ width:100%; }
         </div>
         <div id="ovNote" class="note empty"></div>
         <div id="ovResult" class="ov-result"></div>
+        </div>
+        </details>
 
         <!-- MODIFIED: Overlap Analysis -- selected-route buffer -->
-        <div class="sub-title">Selected-route buffer</div>
+        <details class="fold acc" open>
+        <summary><span>Selected-route buffer</span></summary>
+        <div class="fold-body">
         <p class="panel-desc">Buffers the route chosen under <b>Route &amp; trip selection</b> and lists every other GTFS route (and imported layer) that touches the buffer.</p>
         <div class="form-grid">
             <label>Buffer (m)<input type="number" id="ovBuf" class="ctl" value="15" min="10" max="20" step="1"></label>
-            <label>Min overlap (m)<input type="number" id="ovBufMin" class="ctl" value="400" min="0" max="5000" step="50" title="Overlaps shorter than this (corners, crossings) are ignored"></label>
+            <label>Min overlap (m)<input type="number" id="ovBufMin" class="ctl" value="500" min="0" step="50" inputmode="decimal" title="Overlaps shorter than this (corners, crossings) are ignored. No upper limit."></label>
             <label>Buffer source
                 <select id="ovBufSrc" class="ctl"><option value="">Route selected in Filter</option></select>
             </label>
         </div>
+        <!-- Velocity-tilt threshold control; numeric input remains available for arbitrary values. -->
+        <div id="ovBufMinCtl" class="velocity-control">
+            <div class="velocity-head"><span class="mini-label">Quick threshold</span><output id="ovBufMinBubble" class="velocity-bubble" for="ovBufMinRange">500 m</output></div>
+            <input type="range" id="ovBufMinRange" class="velocity-range" min="0" max="5000" step="500" value="500" role="slider" aria-label="Minimum overlap quick threshold" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="500" aria-step="500">
+            <div class="velocity-ticks" aria-hidden="true"><span>0</span><span>1,000</span><span>2,000</span><span>3,000</span><span>4,000</span><span>5,000 m</span></div>
+            <label class="checkbox-row compact velocity-unlimited"><input type="checkbox" id="ovBufInf"><span>No limit (&infin;)</span></label>
+            <div class="hint" id="ovBufMinNote" hidden></div>
+        </div>
         <div class="btn-row">
             <button class="btn small primary" id="ovBufRun">Analyze Buffer</button>
-            <button class="btn small" id="ovBufClear">Clear</button>
+            <button class="btn small danger" id="ovBufClear" title="Hold to clear">Clear</button>
         </div>
         <div id="ovBufNote" class="note empty"></div>
         <div id="ovBufResult" class="ov-result"></div>
+        </div>
+        </details>
         <details class="method">
             <summary>Buffer method</summary>
             <p>The selected route's GTFS <code>shapes</code> and every other shape are projected to a local metric plane. The buffer is every point within the chosen distance (10&ndash;20 m) of the route line, with rounded joins and caps; a route is reported when a continuous stretch of its line of at least the minimum overlap (default 400 m) lies inside that buffer; shorter touches such as corners and crossings are ignored, and gaps under about 30 m are bridged. The selected route itself is never listed. <i>Overlap km</i> is the longest overlap of any single shape of a route (directions and variants are not added together). Imported polygons are compared by their outline; points are ignored.</p>
@@ -1026,7 +1225,19 @@ select{ width:100%; }
     </div>
 </section>
 
-<!-- ========================= TAB C : EXPORT ========================= -->
+<!-- ========================= TAB C : COVERAGE ========================= -->
+<section class="tab-panel" id="tabCoverage" role="tabpanel" aria-labelledby="ribCoverage" hidden>
+    <h2 class="panel-title">Coverage</h2>
+    <p class="panel-desc">Service area, population and RW coverage. Figures appear here when a coverage dataset is loaded.</p>
+    <div class="kpi-grid" id="covKpis">
+        <div class="kpi-card"><span class="kpi-label">Population</span><span class="kpi-value" data-kpi="population"><i class="skeleton"></i></span></div>
+        <div class="kpi-card"><span class="kpi-label">Area</span><span class="kpi-value"><span data-kpi="area"><i class="skeleton"></i></span><span class="kpi-unit">km&sup2;</span></span></div>
+        <div class="kpi-card"><span class="kpi-label">RW count</span><span class="kpi-value" data-kpi="rwCount"><i class="skeleton"></i></span></div>
+    </div>
+    <div class="note empty" id="covStatus">Under Maintenance -- Belum bisa yaa!</div>
+</section>
+
+<!-- ========================= TAB D : EXPORT ========================= -->
 <section class="tab-panel" id="tabExport" role="tabpanel" aria-labelledby="ribExport" hidden>
 
     <div class="subnav" role="tablist" aria-label="Export formats" data-for="tabExport">
@@ -1037,15 +1248,23 @@ select{ width:100%; }
 
     <div class="sub-panel" id="panelVector">
         <h2 class="panel-title">GeoJSON &amp; KML</h2>
-        <p class="panel-desc">Exports use the Route / Trip chosen in <b>Data Processing</b>.</p>
+        <p class="panel-desc">GeoJSON uses the visible layers in <b>Active Layers</b> (if none, the Route / Trip chosen in the <b>Layers</b> tab). KML uses the Trip chosen in the <b>Layers</b> tab.</p>
         <p class="section-title">GeoJSON</p>
-        <button class="btn primary wide" id="downloadRoute" style="margin-top:0">Export as GeoJSON</button>
+        <!-- MODIFIED: Export -- GeoJSON split into stop sequence (Points) and route line (Lines) -->
+        <button class="btn wide" id="downloadStopSeq" style="margin-top:0">Export Stop Sequence (GeoJSON)</button>
+        <p class="hint" id="geoNoteStops" hidden></p>
+        <button class="btn wide" id="downloadRouteLine">Export Route Line (GeoJSON)</button>
+        <p class="hint" id="geoNoteLine" hidden></p>
         <p class="section-title">KML</p>
         <div class="kml-list">
             <button id="downloadKmlRoute">Shape</button>
             <button id="downloadKmlStops">Stop Sequence</button>
             <button id="downloadKmlBoth">Both</button>
         </div>
+        <!-- MODIFIED: Export -- all visible layers in one .zip -->
+        <p class="section-title">All active layers</p>
+        <p class="hint" id="exportAllNote"></p>
+        <div class="dock"><button class="btn primary wide" id="exportAllLayers">Export All Active Layers (.zip)</button></div>
     </div>
 
     <div class="sub-panel" id="panelPng" hidden>
@@ -1109,7 +1328,7 @@ select{ width:100%; }
             <button class="btn small" id="pngFit" disabled>Fit to safe limit</button>
             <button class="btn small" id="pngReset">Reset defaults</button>
         </div>
-        <button class="btn primary wide" id="exportPng" title="Export the current map view as PNG">Export as PNG</button>
+        <div class="dock"><button class="btn primary wide" id="exportPng" title="Export the current map view as PNG">Export as PNG</button></div>
         <div id="pngNote" class="note empty"></div>
         <p class="hint">PNG is lossless. <b>DPI alone does not set image quality</b> &ndash; detail depends on the pixel dimensions (shown above) and on the basemap&rsquo;s own tile resolution. In px mode DPI only sets the print size stored in the file. Basemaps that block cross-origin image access cannot be drawn and are reported after export.</p>
     </div>
@@ -1148,6 +1367,17 @@ select{ width:100%; }
     <div id="lgBody"></div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="errorDialog" class="error-dialog" hidden aria-hidden="true">
+    <div class="error-backdrop" data-error-dismiss></div>
+    <section class="error-card" role="alertdialog" aria-modal="true" aria-labelledby="errorTitle" aria-describedby="errorMessage" tabindex="-1">
+        <div class="error-accent"></div>
+        <div class="error-content">
+            <div class="error-heading"><span class="error-icon" aria-hidden="true">!</span><div><h2 id="errorTitle">Something went wrong</h2><p id="errorMessage"></p></div></div>
+            <details id="errorDetailsWrap" class="error-details" hidden><summary>Technical details</summary><pre id="errorDetails"></pre><button type="button" class="btn small" id="errorCopy">Copy details</button></details>
+            <div class="error-actions"><button type="button" class="btn primary" id="errorDismiss">Dismiss</button></div>
+        </div>
+    </section>
+</div>
 
 <div id="map"></div>
 
@@ -1171,6 +1401,10 @@ select{ width:100%; }
 // about twice the scroll distance per level (default 60 px), and zoom may rest on quarter levels
 var map = L.map('map', { zoomControl: false, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 120, wheelDebounceTime: 60 })
 .setView([-6.2,106.8],11);
+
+map.createPane('focusPane');
+map.getPane('focusPane').style.zIndex = 720;
+['tooltipPane','popupPane'].forEach(function(name){ if(map.getPane(name)) map.getPane(name).style.zIndex = name === 'tooltipPane' ? 800 : 850; });
 
 L.control.zoom({
     position: "bottomright"
@@ -1234,6 +1468,52 @@ L.layerGroup().addTo(map);
 
 var stopLayer =
 L.layerGroup().addTo(map);
+
+// Unified top-to-bottom layer order. Index 0 is the frontmost layer in both
+// the sidebar and the map; each item receives a dedicated Leaflet pane so
+// marker panes cannot jump above line/polygon panes.
+const layerOrder = [];
+function stackPaneName(id){
+    return 'tj-layer-' + String(id).replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+function ensureStackPane(id){
+    const name = stackPaneName(id);
+    if(!map.getPane(name)) map.createPane(name);
+    const pane = map.getPane(name);
+    pane.style.pointerEvents = 'auto';
+    if(!pane.style.zIndex) pane.style.zIndex = '410';
+    return name;
+}
+function removeStackPane(id){
+    // Keep the empty pane registered; this avoids invalidating Leaflet's pane
+    // references while ensuring the removed entry is no longer ordered.
+    const pane = map.getPane(stackPaneName(id));
+    if(pane) pane.style.pointerEvents = 'none';
+}
+function stackObject(ref){
+    if(!ref) return null;
+    if(ref.kind === 'gtfs') return (typeof registry !== 'undefined' && registry.get(ref.id)) || null;
+    if(ref.kind === 'ext') return (window.ExtLayers && window.ExtLayers.get(ref.id)) || null;
+    return null;
+}
+function syncUnifiedLayerStack(){
+    const n = layerOrder.length;
+    layerOrder.forEach(function(ref, index){
+        const item = stackObject(ref);
+        if(!item || !item.paneName) return;
+        const pane = map.getPane(item.paneName);
+        if(pane){
+            pane.style.zIndex = String(410 + (n - index - 1) * 2);
+            pane.style.pointerEvents = 'auto';
+        }
+    });
+}
+function removeLayerOrder(kind, id){
+    for(let i = layerOrder.length - 1; i >= 0; i--){
+        if(layerOrder[i].kind === kind && layerOrder[i].id === id) layerOrder.splice(i, 1);
+    }
+    syncUnifiedLayerStack();
+}
 
 // =========================
 // STATE UNTUK DATA MENTAH
@@ -1406,6 +1686,7 @@ function loadGTFSZip(zipSource, successMessage){
                 "error"
             );
             document.dispatchEvent(new Event("gtfs:ready"));      // validator can still report what is missing
+            window.ErrorDialog.show({title:"Incomplete GTFS ZIP",message:"Required GTFS files are missing: " + missing.join(", ") + ". Upload a complete feed to continue."});
         } else {
 
             let note = regulerTripIds
@@ -1419,6 +1700,7 @@ function loadGTFSZip(zipSource, successMessage){
     }).catch(function(err){
         console.error(err);
         setStatus("Gagal membaca ZIP: " + err.message, "error");
+        window.ErrorDialog.show({title:"Could not read GTFS ZIP",message:err.message,details:err.stack || String(err)});
     });
 }
 
@@ -1772,6 +2054,7 @@ function processGTFSData(){
     } catch(err){
         console.error(err);
         setStatus("Terjadi error saat memproses data: " + err.message, "error");
+        window.ErrorDialog.show({title:"GTFS processing failed",message:err.message,details:err.stack || String(err)});
     }
 
 }
@@ -2029,7 +2312,8 @@ map.on("popupopen", function(e){
             weight: 4,
             fillColor: "#ffffff",
             fillOpacity: 0.6,
-            className: "stop-focus-ring"
+            className: "stop-focus-ring",
+            pane: 'focusPane'
         }).bindTooltip(li.childNodes[0].textContent, {
             permanent: true,
             direction: "bottom",
@@ -2236,7 +2520,7 @@ document
 function(){
 
 if(!window.gtfsData){
-    alert("Upload dan proses data GTFS terlebih dahulu");
+    window.ErrorDialog.show({title:"GTFS data required",message:"Upload and process the GTFS data before continuing.",severity:"warn"});
     return;
 }
 
@@ -2246,7 +2530,7 @@ document
 .value;
 
 if(tripId==""){
-alert("Pilih trip terlebih dahulu");
+window.ErrorDialog.show({title:"Trip not selected",message:"Choose a trip first, then try again.",severity:"warn"});
 return;
 }
 
@@ -2269,21 +2553,13 @@ document.getElementById("showStops").checked
 // EVENT CLEAR
 // =========================
 
-document
-.getElementById("clearMap")
-.addEventListener("click", function(){
-
-    // Hapus layer (registry + overlap + highlight)
+function clearMapAction(){
+    // Preserve original behavior: clear GTFS layers, overlap and focus marker.
     LayerManager.removeAll();
     focusLayer.clearLayers();
-
-    // Reset Route
     $('#routeSelect').val('').trigger('change');
-
-    // Reset Trip
     $('#tripSelect').val('').trigger('change');
-
-});
+}
 
 // =========================
 // EVENT SHOW STOPS
@@ -2311,7 +2587,7 @@ document
 .addEventListener("change", function(){
 
     if(!regulerTripIds){
-        alert("route_list.txt tidak ditemukan di dalam ZIP yang sedang dipakai.");
+        window.ErrorDialog.show({title:"Regular-trip list not found",message:"route_list.txt was not found in the currently loaded ZIP. The regular-trip filter has been turned off.",severity:"warn"});
         this.checked = false;
         return;
     }
@@ -2348,7 +2624,7 @@ document
 .addEventListener("click",function(){
 
     if(!window.gtfsData){
-        alert("Upload dan proses data GTFS terlebih dahulu");
+        window.ErrorDialog.show({title:"GTFS data required",message:"Upload and process the GTFS data before continuing.",severity:"warn"});
         return;
     }
 
@@ -2364,163 +2640,10 @@ document
 });
 
 // =========================
-// DOWNLOAD GEOJSON PER TRIP
+// GEOJSON EXPORT
+// MODIFIED: the single "Export as GeoJSON" button (#downloadRoute) was replaced by
+// #downloadStopSeq (Points) and #downloadRouteLine (Lines); see "GeoJSON split" below.
 // =========================
-
-document
-.getElementById("downloadRoute")
-.addEventListener("click", function(){
-
-    if(!window.gtfsData || !window.stopData){
-        alert("Upload dan proses data GTFS terlebih dahulu");
-        return;
-    }
-
-    // Ambil trip yang dipilih
-    let tripId =
-        document.getElementById("tripSelect").value;
-
-    // Cek trip
-    if(tripId === ""){
-        alert("Pilih trip terlebih dahulu");
-        return;
-    }
-
-    // =========================
-    // DATA RUTE
-    // =========================
-
-    let tripFeatures =
-        window.gtfsData.features.filter(
-            f => f.properties.trip_id == tripId
-        );
-
-    // =========================
-    // DATA HALTE
-    // =========================
-
-    let stopFeatures =
-        window.stopData.features.filter(
-            f => f.properties.trip_id == tripId
-        );
-
-    // Cek data
-    if(tripFeatures.length === 0){
-        alert("Data rute untuk trip ini tidak ditemukan");
-        return;
-    }
-
-    if(stopFeatures.length === 0){
-        alert("Data halte untuk trip ini tidak ditemukan");
-        return;
-    }
-
-    // =========================
-    // GEOJSON RUTE
-    // =========================
-
-    let routeGeoJSON = {
-        type: "FeatureCollection",
-        features: tripFeatures
-    };
-
-    // =========================
-    // GEOJSON HALTE
-    // =========================
-
-    let stopGeoJSON = {
-        type: "FeatureCollection",
-        features: stopFeatures
-    };
-
-    // =========================
-    // FUNCTION DOWNLOAD
-    // =========================
-
-    function downloadGeoJSON(data, fileName){
-
-        let jsonString =
-            JSON.stringify(data, null, 2);
-
-        let blob =
-            new Blob(
-                [jsonString],
-                {
-                    type: "application/geo+json"
-                }
-            );
-
-        let url =
-            URL.createObjectURL(blob);
-
-        let a =
-            document.createElement("a");
-
-        a.href = url;
-        a.download = fileName;
-
-        document.body.appendChild(a);
-
-        a.click();
-
-        document.body.removeChild(a);
-
-        URL.revokeObjectURL(url);
-    }
-
-    // =========================
-    // NAMA FILE
-    // =========================
-
-    let safeTripId =
-        tripId.replace(
-            /[^a-zA-Z0-9_-]/g,
-            "_"
-        );
-
-    // =========================
-    // DOWNLOAD RUTE
-    // =========================
-
-    downloadGeoJSON(
-        routeGeoJSON,
-        "Trip_" +
-        safeTripId +
-        "_Route.geojson"
-    );
-
-    // =========================
-    // DOWNLOAD HALTE
-    // =========================
-
-    setTimeout(function(){
-
-        downloadGeoJSON(
-            stopGeoJSON,
-            "Trip_" +
-            safeTripId +
-            "_Stops.geojson"
-        );
-
-    }, 500);
-
-    // MODIFIED: Export -- visible imported layers are exported too (one GeoJSON per layer, with style properties)
-    ExtLayers.entries().filter(function(x){ return x.visible; }).forEach(function(x, n){
-        setTimeout(function(){
-            let fc = {
-                type: "FeatureCollection",
-                features: x.fc.features.map(function(f){
-                    return { type: "Feature", geometry: f.geometry, properties: Object.assign({}, f.properties, {
-                        stroke: x.color, "stroke-width": Math.round((x.lineStyle === 'solid' ? 4 : window.LS_W) * 100) / 100, "stroke-opacity": 0.95,
-                        line_style: x.lineStyle || "solid"
-                    }) };
-                })
-            };
-            downloadGeoJSON(fc, "Imported_" + String(x.name).replace(/[^a-zA-Z0-9_-]/g, "_") + ".geojson");
-        }, 1000 + n * 500);
-    });
-
-});
 
 // =========================
 // DOWNLOAD KML PER TRIP
@@ -2654,14 +2777,14 @@ function downloadTextFile(content, fileName, mimeType){
 function performKmlDownload(includeRoute, includeStops, fileSuffix){
 
     if(!window.gtfsData || !window.stopData){
-        alert("Upload dan proses data GTFS terlebih dahulu");
+        window.ErrorDialog.show({title:"GTFS data required",message:"Upload and process the GTFS data before continuing.",severity:"warn"});
         return;
     }
 
     let tripId = document.getElementById("tripSelect").value;
 
     if(tripId === ""){
-        alert("Pilih trip terlebih dahulu");
+        window.ErrorDialog.show({title:"Trip not selected",message:"Choose a trip first, then try again.",severity:"warn"});
         return;
     }
 
@@ -2674,12 +2797,12 @@ function performKmlDownload(includeRoute, includeStops, fileSuffix){
         : [];
 
     if(includeRoute && tripFeatures.length === 0){
-        alert("Data rute untuk trip ini tidak ditemukan");
+        window.ErrorDialog.show({title:"Route data unavailable",message:"Route data for this trip could not be found.",severity:"warn"});
         return;
     }
 
     if(includeStops && stopFeatures.length === 0){
-        alert("Data halte untuk trip ini tidak ditemukan");
+        window.ErrorDialog.show({title:"Stop data unavailable",message:"Stop data for this trip could not be found.",severity:"warn"});
         return;
     }
 
@@ -2875,6 +2998,71 @@ function visibleMapRect(){
     };
 }
 
+// Motion helpers for magnetic buttons and sliding tab indicators.
+(function(){
+    if(!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const magnetic=document.querySelectorAll('#addTrip,#showAll,#addRouteBtn,#ovRun,#ovBufRun,#vRun,#exportPng,#exportAllLayers,#sidebarToggle,.locate-control');
+    magnetic.forEach(function(el){
+        el.classList.add('is-magnetic');
+        el.addEventListener('pointermove',function(ev){
+            if(ev.pointerType==='touch'||el.disabled) return;
+            const r=el.getBoundingClientRect(),x=(ev.clientX-r.left-r.width/2)/(r.width/2),y=(ev.clientY-r.top-r.height/2)/(r.height/2);
+            el.style.transform='translate3d('+Math.max(-5,Math.min(5,x*5))+'px,'+Math.max(-5,Math.min(5,y*5))+'px,0)';
+        });
+        el.addEventListener('pointerleave',function(){el.style.transform='';});
+        el.addEventListener('blur',function(){el.style.transform='';});
+    });
+})();
+
+function updateTabGlides(){
+    const configs=[
+        {root:document.querySelector('.ribbons'),selector:'.rib-btn[aria-selected="true"]'},
+        ...Array.from(document.querySelectorAll('.subnav')).map(function(root){return {root:root,selector:'.sub-btn[aria-current="true"]'};}),
+        {root:document.getElementById('pngUnit'),selector:'button[aria-pressed="true"]'}
+    ];
+    configs.forEach(function(c){
+        if(!c.root) return;
+        let pill=c.root.querySelector(':scope > .tab-glide');
+        if(!pill){
+            pill=document.createElement('span');
+            pill.className='tab-glide';
+            pill.setAttribute('aria-hidden','true');
+            c.root.insertBefore(pill,c.root.firstChild);
+        }
+        const active=c.root.querySelector(c.selector);
+        if(!active || active.offsetWidth===0 || active.offsetHeight===0){
+            pill.style.opacity='0';
+            pill.dataset.ready='';
+            return;
+        }
+        const firstPaint=pill.dataset.ready!=='1';
+        if(firstPaint) pill.style.transition='none';
+        pill.style.width=active.offsetWidth+'px';
+        pill.style.height=active.offsetHeight+'px';
+        pill.style.transform='translate3d('+active.offsetLeft+'px,'+active.offsetTop+'px,0)';
+        pill.style.opacity='1';
+        if(firstPaint){
+            void pill.offsetWidth;
+            pill.style.transition='';
+            pill.dataset.ready='1';
+        }
+    });
+}
+window.addEventListener('resize',function(){requestAnimationFrame(updateTabGlides);});
+if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){requestAnimationFrame(updateTabGlides);});
+}
+if(window.ResizeObserver){
+    const ro=new ResizeObserver(function(){requestAnimationFrame(updateTabGlides);});
+    document.querySelectorAll('.ribbons,.subnav,#pngUnit').forEach(function(el){ro.observe(el);});
+}
+if(window.MutationObserver){
+    const mo=new MutationObserver(function(){requestAnimationFrame(updateTabGlides);});
+    document.querySelectorAll('.ribbons,.subnav,#pngUnit').forEach(function(el){
+        mo.observe(el,{attributes:true,subtree:true,attributeFilter:['aria-selected','aria-current','aria-pressed']});
+    });
+}
+
 var Tabs = (function(){
 
     const ribs = Array.prototype.slice.call(document.querySelectorAll('.rib-btn'));
@@ -2898,13 +3086,14 @@ var Tabs = (function(){
             b.tabIndex = on ? 0 : -1;
             if(on && focusBtn) b.focus();
         });
-        ['tabData', 'tabAnalysis', 'tabExport'].forEach(function(id){
+        ['tabData', 'tabAnalysis', 'tabCoverage', 'tabExport'].forEach(function(id){
             const p = el(id);
             if(p) p.hidden = (id !== tabId);
         });
 
         fire(tabId);
         if(activeSub[tabId]) fire(activeSub[tabId]);
+        requestAnimationFrame(updateTabGlides);
     }
 
     function selectSub(tabId, subId){
@@ -2921,6 +3110,7 @@ var Tabs = (function(){
         });
 
         if(activeTab === tabId) fire(subId);
+        requestAnimationFrame(updateTabGlides);
     }
 
     // visible = its tab is shown and it is not hidden itself
@@ -2960,6 +3150,7 @@ var Tabs = (function(){
     selectTab('tabData');
     selectSub('tabAnalysis', 'foldCompare');
     selectSub('tabExport', 'panelVector');
+    requestAnimationFrame(updateTabGlides);
 
     return { selectTab: selectTab, selectSub: selectSub, isActive: isActive, onShow: onShow,
              current: function(){ return activeTab; } };
@@ -2977,8 +3168,10 @@ var Tabs = (function(){
 
 var overlapLayer = L.layerGroup();      // separate, toggleable layer for shared corridors
 map.createPane('overlapPane');
-map.getPane('overlapPane').style.zIndex = 450;        // above routes (400), below markers (600)
+map.getPane('overlapPane').style.zIndex = 700;        // always above the unified user layer stack (410–608 for 100 layers)
 map.getPane('overlapPane').style.pointerEvents = 'none';
+if(map.getPane('tooltipPane')) map.getPane('tooltipPane').style.zIndex = 800;
+if(map.getPane('popupPane')) map.getPane('popupPane').style.zIndex = 850;
 
 var LayerManager = null;                 // assigned at the end of this module
 
@@ -3093,6 +3286,193 @@ function setNote(el, kind, msg){
     }
     el.appendChild(document.createTextNode(msg));
 }
+
+
+// Centered, accessible replacement for native browser dialogs.
+window.ErrorDialog = (function(){
+    const root = document.getElementById('errorDialog');
+    const card = root.querySelector('.error-card');
+    const title = document.getElementById('errorTitle');
+    const message = document.getElementById('errorMessage');
+    const detailsWrap = document.getElementById('errorDetailsWrap');
+    const details = document.getElementById('errorDetails');
+    const dismiss = document.getElementById('errorDismiss');
+    const copy = document.getElementById('errorCopy');
+    let previousFocus = null;
+    function close(){
+        if(root.hidden) return;
+        root.classList.remove('open');
+        root.setAttribute('aria-hidden','true');
+        window.setTimeout(function(){ root.hidden = true; }, 210);
+        if(previousFocus && previousFocus.focus) previousFocus.focus();
+    }
+    function show(opts){
+        opts = opts || {};
+        previousFocus = document.activeElement;
+        title.textContent = opts.title || (opts.severity === 'warn' ? 'Please check this' : 'Something went wrong');
+        message.textContent = opts.message || 'The requested operation could not be completed.';
+        const raw = opts.details ? String(opts.details) : '';
+        details.textContent = raw; detailsWrap.hidden = !raw; detailsWrap.open = false;
+        root.classList.toggle('warn', opts.severity === 'warn');
+        root.hidden = false; root.setAttribute('aria-hidden','false');
+        requestAnimationFrame(function(){ root.classList.add('open'); dismiss.focus(); });
+    }
+    dismiss.addEventListener('click', close);
+    root.querySelector('[data-error-dismiss]').addEventListener('click', close);
+    copy.addEventListener('click', async function(){
+        try { await navigator.clipboard.writeText(details.textContent); copy.textContent = 'Copied'; }
+        catch(e){ copy.textContent = 'Copy unavailable'; }
+        setTimeout(function(){ copy.textContent = 'Copy details'; }, 1300);
+    });
+    root.addEventListener('keydown', function(ev){
+        if(ev.key === 'Escape'){ ev.preventDefault(); close(); return; }
+        if(ev.key !== 'Tab' || root.hidden) return;
+        const focusables = Array.from(root.querySelectorAll('button:not([disabled]),summary')).filter(function(el){ return !el.closest('[hidden]'); });
+        if(!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if(ev.shiftKey && document.activeElement === first){ ev.preventDefault(); last.focus(); }
+        else if(!ev.shiftKey && document.activeElement === last){ ev.preventDefault(); first.focus(); }
+    });
+    return { show:show, close:close };
+})();
+
+// Small shared progress surface. Progress is driven by the operation's own callbacks.
+window.ButtonMotion = (function(){
+    const states = new WeakMap();
+    function start(btn){
+        if(!btn) return;
+        if(!states.has(btn)) states.set(btn,{ text:btn.textContent, disabled:btn.disabled });
+        btn.classList.remove('motion-success','motion-error');
+        btn.classList.add('progressing'); btn.setAttribute('aria-busy','true');
+        btn.style.setProperty('--motion-progress','0');
+    }
+    function update(btn, value){
+        if(!btn) return;
+        const p = Math.max(0,Math.min(1,Number(value)||0));
+        btn.style.setProperty('--motion-progress',String(p));
+    }
+    function end(btn, ok){
+        if(!btn) return;
+        const st = states.get(btn);
+        btn.classList.remove('progressing'); btn.removeAttribute('aria-busy');
+        btn.classList.add(ok ? 'motion-success' : 'motion-error');
+        btn.style.removeProperty('--motion-progress');
+        if(st){ btn.textContent = st.text; states.delete(btn); }
+        setTimeout(function(){ btn.classList.remove('motion-success','motion-error'); },720);
+    }
+    return {start:start,update:update,finish:function(b){end(b,true);},fail:function(b){end(b,false);}};
+})();
+
+window.SkeletonMotion = (function(){
+    function set(el,on){ if(!el) return; el.classList.toggle('skeleton-host',true); el.classList.toggle('is-loading',!!on); el.setAttribute('aria-busy',on?'true':'false'); }
+    function byId(id,on){ set(document.getElementById(id),on); }
+    document.addEventListener('gtfs:loading',function(){ ['layerList','cmpTable','covKpis','hwCards','hwTableWrap','vResults'].forEach(function(id){byId(id,true);}); });
+    document.addEventListener('gtfs:ready',function(){ ['layerList','cmpTable','covKpis','hwCards','hwTableWrap','vResults'].forEach(function(id){byId(id,false);}); });
+    const noteTargets = { cmpNote:'cmpTable', ovNote:'ovResult', ovBufNote:'ovBufResult', hwNote:'hwCards', vNote:'vResults' };
+    Object.keys(noteTargets).forEach(function(noteId){
+        const note = document.getElementById(noteId), target = document.getElementById(noteTargets[noteId]);
+        if(!note || !target || !window.MutationObserver) return;
+        new MutationObserver(function(){ set(target,note.classList.contains('loading')); }).observe(note,{attributes:true,attributeFilter:['class']});
+    });
+    return {set:set,byId:byId};
+})();
+
+// Hold-to-confirm controller. Pointer release/leave or key release cancels.
+window.HoldConfirm = (function(){
+    let active = null;
+    function clear(){
+        if(!active) return;
+        const a=active; active=null;
+        if(a.raf) cancelAnimationFrame(a.raf);
+        a.el.classList.remove('hold-active','hold-half');
+        a.el.style.removeProperty('--hold-progress');
+        a.el.style.removeProperty('--hold-scale');
+        if(a.label !== null) a.el.textContent = a.label;
+    }
+    function complete(){
+        if(!active) return;
+        const a=active; active=null;
+        if(a.raf) cancelAnimationFrame(a.raf);
+        a.el.style.setProperty('--hold-progress','100%');
+        a.el.style.setProperty('--hold-scale','1');
+        a.el.classList.remove('hold-active');
+        a.el.classList.add('hold-complete');
+        if(a.wide) a.el.classList.add('hold-half');
+        if(a.label !== null) a.el.textContent = a.label;
+        const doneEl = a.el;
+        setTimeout(function(){
+            if(active && active.el === doneEl) return;
+            doneEl.classList.remove('hold-complete','hold-half');
+            doneEl.style.removeProperty('--hold-progress');
+            doneEl.style.removeProperty('--hold-scale');
+        },420);
+        try { a.action(); } catch(err){ console.error(err); window.ErrorDialog.show({title:'Action failed',message:err.message,details:err.stack}); }
+    }
+    function begin(el,duration,action,wide){
+        if(!el || el.disabled || active) return;
+        const a={el:el,duration:duration,action:action,label:wide?el.textContent:null,start:performance.now(),raf:0,wide:wide};
+        active=a;
+        el.classList.add('hold-active');
+        if(wide){
+            el.classList.add('hold-confirm-btn');
+            el.textContent = el.offsetWidth < 140 ? 'Hold\u2026' : 'Hold to confirm\u2026';
+        }
+        function frame(now){
+            if(active!==a) return;
+            const p=Math.max(0,Math.min(1,(now-a.start)/a.duration));
+            el.style.setProperty('--hold-progress',(p*100)+'%');
+            el.style.setProperty('--hold-scale',String(p));
+            if(wide) el.classList.toggle('hold-half', p >= 0.45);
+            if(p>=1){ complete(); return; }
+            a.raf=requestAnimationFrame(frame);
+        }
+        a.raf=requestAnimationFrame(frame);
+    }
+    function cancel(){ clear(); }
+    window.addEventListener('blur', cancel);
+    function attach(el,duration,action){
+        if(!el) return;
+        el.classList.add('hold-confirm-btn');
+        if(!el.getAttribute('title')) el.setAttribute('title','Hold to confirm');
+        el.addEventListener('pointerdown',function(ev){ if(ev.button!==0 || !ev.isPrimary) return; ev.preventDefault(); begin(el,duration,action,true); });
+        el.addEventListener('pointerup',function(){ if(active && active.el===el) cancel(); });
+        el.addEventListener('pointerleave',function(){ if(active && active.el===el) cancel(); });
+        el.addEventListener('pointercancel',function(){ if(active && active.el===el) cancel(); });
+        el.addEventListener('keydown',function(ev){ if((ev.key===' '||ev.key==='Enter')&&!ev.repeat){ ev.preventDefault(); begin(el,duration,action,true); } });
+        el.addEventListener('keyup',function(ev){ if((ev.key===' '||ev.key==='Enter')&&active&&active.el===el) cancel(); });
+        el.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopImmediatePropagation(); },true);
+    }
+    function delegateRows(container){
+        if(!container) return;
+        container.addEventListener('pointerdown',function(ev){
+            const b=ev.target.closest('button[data-act="rm"]'); if(!b||ev.button!==0||!ev.isPrimary) return;
+            const item=b.closest('.layer-item'); if(!item) return; ev.preventDefault();
+            begin(b,650,function(){
+                if(item.hasAttribute('data-ext')) ExtLayers.action(item.getAttribute('data-ext'),'rm');
+                else LayerManager.remove(item.getAttribute('data-key'));
+            },false);
+        },true);
+        container.addEventListener('pointerup',function(){ if(active && active.el.closest('.layer-item')) cancel(); },true);
+        container.addEventListener('pointercancel',function(){ if(active && active.el.closest('.layer-item')) cancel(); },true);
+        container.addEventListener('keydown',function(ev){
+            const b=ev.target.closest('button[data-act="rm"]'); if(!b) return;
+            if((ev.key===' '||ev.key==='Enter')&&!ev.repeat){
+                const item=b.closest('.layer-item'); ev.preventDefault();
+                begin(b,650,function(){ if(item.hasAttribute('data-ext')) ExtLayers.action(item.getAttribute('data-ext'),'rm'); else LayerManager.remove(item.getAttribute('data-key')); },false);
+            }
+        },true);
+        container.addEventListener('keyup',function(ev){ if((ev.key===' '||ev.key==='Enter')&&active&&active.el.closest('.layer-item')) cancel(); },true);
+        container.addEventListener('click',function(ev){
+            if(ev.target.closest('button[data-act="rm"]')){ ev.preventDefault(); ev.stopImmediatePropagation(); }
+        },true);
+        document.addEventListener('pointermove',function(ev){
+            if(!active||!active.el.closest('.layer-item')) return;
+            const r=active.el.getBoundingClientRect();
+            if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom) cancel();
+        },true);
+    }
+    return {attach:attach,delegateRows:delegateRows};
+})();
 
 // ---------------------------------------------------------------
 // 2. DATA INDEXES + CACHES (rebuilt only when a new GTFS dataset is processed)
@@ -3430,8 +3810,8 @@ function buildLineLayer(entry, features){
     let isTrip = entry.type === 'trip';
 
     return L.geoJSON(features, {
-
-        style: function(){ return Object.assign({ color: entry.color, weight: 6, opacity: 1 }, lineStyleOpts(entry.lineStyle, 6)); },   // MODIFIED: Line style
+        pane: entry.paneName,
+        style: function(){ return Object.assign({ color: entry.color, weight: 6, opacity: 1, pane: entry.paneName }, lineStyleOpts(entry.lineStyle, 6)); },   // MODIFIED: Line style
 
         onEachFeature: function(feature, layer){
 
@@ -3475,7 +3855,7 @@ function buildStopsGroup(entry){
             if(seen.has(k)) return;
             seen.add(k);
 
-            let m = L.marker([lat, lon], { icon: halteIcon });
+            let m = L.marker([lat, lon], { icon: halteIcon, pane: entry.paneName });
 
             m.bindTooltip(
                 "<b>" + esc(p.stop_sequence) + ". " + esc(p.stop_name) + "</b>" +
@@ -3516,7 +3896,7 @@ function makeEntry(cfg){
         tripId: cfg.tripId ? String(cfg.tripId) : null,
         tripIds: cfg.tripIds.map(String),
         visible: true, compare: true, stopsOn: false,
-        stopsGroup: null, layer: null
+        stopsGroup: null, layer: null, paneName: ensureStackPane(cfg.key)
     };
     e.tripSet = new Set(e.tripIds);
     e.distinct = distinctColorFor(e.key);
@@ -3524,6 +3904,8 @@ function makeEntry(cfg){
     e.color = entryColor(e);
     e.layer = buildLineLayer(e, cfg.features);
     registry.set(e.key, e);
+    layerOrder.unshift({ kind: 'gtfs', id: e.key });
+    syncUnifiedLayerStack();
     return e;
 }
 
@@ -3538,6 +3920,8 @@ function removeEntryInternal(key){
     if(e.layer) selectedRouteLayer.removeLayer(e.layer);
     if(e.stopsGroup) stopLayer.removeLayer(e.stopsGroup);
     registry.delete(key);
+    removeLayerOrder('gtfs', key);
+    removeStackPane(key);
 }
 
 // --- public operations ------------------------------------------------
@@ -3679,10 +4063,13 @@ function remove(key){
     changed();
 }
 function removeAll(){
+    // Preserve the existing scope: this action clears GTFS layers only.
+    Array.from(registry.keys()).forEach(removeEntryInternal);
     selectedRouteLayer.clearLayers();
     stopLayer.clearLayers();
     registry.clear();
     Overlap.clear(true);
+    syncUnifiedLayerStack();
     changed();
 }
 function resetForNewData(){
@@ -3815,58 +4202,61 @@ function entryTitle(e){
     return e.routeId + (nm ? " \u00b7 " + nm : "");
 }
 
-function renderLayerPanel(){
+function orderedLayerRecords(){
+    const seen = new Set();
+    registry.forEach(function(e){ const k = 'gtfs|' + e.key; if(!layerOrder.some(function(r){ return r.kind === 'gtfs' && r.id === e.key; })) layerOrder.push({ kind:'gtfs', id:e.key }); seen.add(k); });
+    if(window.ExtLayers) ExtLayers.entries().forEach(function(x){ if(!layerOrder.some(function(r){ return r.kind === 'ext' && r.id === x.id; })) layerOrder.push({ kind:'ext', id:x.id }); });
+    return layerOrder.map(function(ref){
+        if(ref.kind === 'gtfs'){ const e = registry.get(ref.id); return e ? {kind:'gtfs', id:ref.id, value:e} : null; }
+        const x = window.ExtLayers && ExtLayers.get(ref.id);
+        return x ? {kind:'ext', id:ref.id, value:x} : null;
+    }).filter(Boolean);
+}
 
+function renderLayerPanel(){
     let list = $id('layerList');
     if(!list) return;
-
-    $id('layerCount').textContent = registry.size;
-
-    if(!registry.size && !ExtLayers.entries().length){   // MODIFIED: External Layers
+    const rows = orderedLayerRecords();
+    $id('layerCount').textContent = rows.length;
+    if(!rows.length){
         list.innerHTML = '<div class="note empty">No active layers. Choose a Route/Trip and press Load, or Show All.</div>';
         return;
     }
-
-    let html = "";
-    registry.forEach(function(e){
-        let sub = e.type === 'trip'
-            ? 'trip_id <b>' + esc(e.tripId) + '</b>'
-            : e.tripIds.length + ' trip' + (e.tripIds.length === 1 ? '' : 's');
-        html +=
-        '<div class="layer-item' + (e.visible ? '' : ' is-hidden') + '" data-key="' + esc(e.key) + '">' +
-            '<input type="checkbox" class="li-cmp" title="Include in comparison, overlap analysis and exports"' + (e.compare ? ' checked' : '') + '>' +
-            '<input type="color" class="li-color" value="' + e.color + '" title="Choose layer colour" ' + (colorMode !== 'custom' ? 'disabled' : '') + '>' +
-            '<div class="li-txt"><div class="li-title" title="' + esc(entryTitle(e)) + '"><span class="li-drag" tabindex="0" role="button" title="Drag to reorder (or Alt + Up / Down)" aria-label="Reorder layer">\u2807\u2807</span>' + (e.type === 'route' ? 'Route ' : '') + esc(entryTitle(e)) + '</div>' +
-            '<div class="li-sub">' + sub + '</div>' +
-            // MODIFIED: Active-Layer colour -- HEX field (custom colour mode only)
-            (colorMode === 'custom' ? '<input type="text" class="li-hex" value="' + String(e.color).toUpperCase() + '" maxlength="7" spellcheck="false" placeholder="#RRGGBB" title="HEX colour, e.g. #1C418A" aria-label="HEX colour">' : '') +
-            lineStyleSelect(e.lineStyle) +   // MODIFIED: Line style
-            '</div>' +
-            '<div class="li-act">' +
-                '<button data-act="vis" title="' + (e.visible ? 'Hide layer' : 'Show layer') + '">' + (e.visible ? ICON.eye : ICON.eyeOff) + '</button>' +
-                '<button data-act="zoom" title="Zoom to layer">' + ICON.zoom + '</button>' +
-                '<button data-act="stops" class="' + (e.stopsOn ? 'on' : '') + '" title="' + (e.stopsOn ? 'Hide stops' : 'Show stops') + '">' + ICON.pin + '</button>' +
-                '<button data-act="rm" class="rm" title="Remove layer">' + ICON.x + '</button>' +
-            '</div>' +
-        '</div>';
+    let html = '';
+    rows.forEach(function(row){
+        if(row.kind === 'gtfs'){
+            const e = row.value;
+            let sub = e.type === 'trip' ? 'trip_id <b>' + esc(e.tripId) + '</b>' : e.tripIds.length + ' trip' + (e.tripIds.length === 1 ? '' : 's');
+            html +=
+            '<div class="layer-item' + (e.visible ? '' : ' is-hidden') + '" data-key="' + esc(e.key) + '">' +
+                '<label class="li-cmp-wrap"><input type="checkbox" class="li-cmp" title="Include in comparison, overlap analysis and exports"' + (e.compare ? ' checked' : '') + '></label>' +
+                '<input type="color" class="li-color" value="' + e.color + '" title="Choose layer colour" ' + (colorMode !== 'custom' ? 'disabled' : '') + '>' +
+                '<div class="li-txt"><div class="li-title" title="' + esc(entryTitle(e)) + '"><span class="li-drag" tabindex="0" role="button" title="Drag to reorder (or Alt + Up / Down)" aria-label="Reorder layer">⠇⠇</span>' + (e.type === 'route' ? 'Route ' : '') + esc(entryTitle(e)) + '</div>' +
+                '<div class="li-sub">' + sub + '</div>' +
+                (colorMode === 'custom' ? '<input type="text" class="li-hex" value="' + String(e.color).toUpperCase() + '" maxlength="7" spellcheck="false" placeholder="#RRGGBB" title="HEX colour, e.g. #1C418A" aria-label="HEX colour">' : '') +
+                lineStyleSelect(e.lineStyle) + '</div>' +
+                '<div class="li-act">' +
+                    '<button data-act="vis" title="' + (e.visible ? 'Hide layer' : 'Show layer') + '">' + (e.visible ? ICON.eye : ICON.eyeOff) + '</button>' +
+                    '<button data-act="zoom" title="Zoom to layer">' + ICON.zoom + '</button>' +
+                    '<button data-act="stops" class="' + (e.stopsOn ? 'on' : '') + '" title="' + (e.stopsOn ? 'Hide stops' : 'Show stops') + '">' + ICON.pin + '</button>' +
+                    '<button data-act="rm" class="rm" title="Hold to remove layer" aria-label="Hold to remove ' + esc(entryTitle(e)) + '">' + ICON.x + '</button>' +
+                '</div></div>';
+        } else {
+            const x = row.value;
+            html +=
+            '<div class="layer-item is-ext' + (x.visible ? '' : ' is-hidden') + '" data-ext="' + esc(x.id) + '">' +
+                '<label class="li-cmp-wrap"><input type="checkbox" class="li-cmp" title="Use as a comparison layer in the buffer analysis"' + (x.compare ? ' checked' : '') + '></label>' +
+                '<input type="color" class="li-color" value="' + x.color + '" title="Choose layer colour">' +
+                '<div class="li-txt"><div class="li-title" title="' + esc(x.name) + '"><span class="li-drag" tabindex="0" role="button" title="Drag to reorder (or Alt + Up / Down)" aria-label="Reorder layer">⠇⠇</span>' + esc(x.name) + '</div>' +
+                '<div class="li-sub">' + x.nFeat + ' feature' + (x.nFeat === 1 ? '' : 's') + '</div>' +
+                '<input type="text" class="li-hex" value="' + x.color.toUpperCase() + '" maxlength="7" spellcheck="false" placeholder="#RRGGBB" title="HEX colour, e.g. #1C418A" aria-label="HEX colour">' + lineStyleSelect(x.lineStyle) + '</div>' +
+                '<div class="li-act">' +
+                    '<button data-act="vis" title="' + (x.visible ? 'Hide layer' : 'Show layer') + '">' + (x.visible ? ICON.eye : ICON.eyeOff) + '</button>' +
+                    '<button data-act="zoom" title="Zoom to layer">' + ICON.zoom + '</button>' +
+                    '<button data-act="rm" class="rm" title="Hold to remove imported layer" aria-label="Hold to remove ' + esc(x.name) + '">' + ICON.x + '</button>' +
+                '</div></div>';
+        }
     });
-    // MODIFIED: External Layers -- imported layers are listed after the GTFS layers
-    ExtLayers.entries().forEach(function(x){
-        html +=
-        '<div class="layer-item is-ext' + (x.visible ? '' : ' is-hidden') + '" data-ext="' + esc(x.id) + '">' +
-            '<input type="checkbox" class="li-cmp" title="Use as a comparison layer in the buffer analysis"' + (x.compare ? ' checked' : '') + '>' +
-            '<input type="color" class="li-color" value="' + x.color + '" title="Choose layer colour">' +
-            '<div class="li-txt"><div class="li-title" title="' + esc(x.name) + '"><span class="li-drag" tabindex="0" role="button" title="Drag to reorder (or Alt + Up / Down)" aria-label="Reorder layer">\u2807\u2807</span>' + esc(x.name) + '</div>' +
-            '<div class="li-sub">' + x.nFeat + ' feature' + (x.nFeat === 1 ? '' : 's') + '</div>' +
-            '<input type="text" class="li-hex" value="' + x.color.toUpperCase() + '" maxlength="7" spellcheck="false" placeholder="#RRGGBB" title="HEX colour, e.g. #1C418A" aria-label="HEX colour">' + lineStyleSelect(x.lineStyle) + '</div>' +
-            '<div class="li-act">' +
-                '<button data-act="vis" title="' + (x.visible ? 'Hide layer' : 'Show layer') + '">' + (x.visible ? ICON.eye : ICON.eyeOff) + '</button>' +
-                '<button data-act="zoom" title="Zoom to layer">' + ICON.zoom + '</button>' +
-                '<button data-act="rm" class="rm" title="Remove imported layer">' + ICON.x + '</button>' +
-            '</div>' +
-        '</div>';
-    });
-
     list.innerHTML = html;
 }
 
@@ -3876,10 +4266,13 @@ function renderLegend(){
     if(!box) return;
 
     let items = [];
-    registry.forEach(function(e){
-        if(!e.visible) return;
-        items.push('<div class="lg-row"><span class="li-sw" style="background:' + e.color + '"></span><span class="lg-t">' +
-            (e.type === 'trip' ? esc(e.routeId) + ' \u00b7 trip ' + esc(e.tripId) : 'Route ' + esc(e.routeId)) + '</span></div>');
+    orderedLayerRecords().forEach(function(row){
+        const v = row.value;
+        if(!v.visible) return;
+        const label = row.kind === 'gtfs'
+            ? (v.type === 'trip' ? esc(v.routeId) + ' · trip ' + esc(v.tripId) : 'Route ' + esc(v.routeId))
+            : esc(v.name) + ' (imported)';
+        items.push('<div class="lg-row"><span class="li-sw" style="background:' + v.color + '"></span><span class="lg-t">' + label + '</span></div>');
     });
 
     let ov = '';
@@ -3910,11 +4303,13 @@ function changed(skipAudit){
     changedRaf = requestAnimationFrame(function(){
         changedRaf = 0;
         if(!skipAudit) audit();
+        syncUnifiedLayerStack();
         renderLayerPanel();
         renderLegend();
         Compare.markDirty();
         Overlap.markStale();
         Exporter.refreshHints();
+        vxRefresh();   // MODIFIED: Export -- button states follow the active layers
     });
 }
 
@@ -3928,6 +4323,7 @@ LayerManager = {
     get: function(k){ return registry.get(k); }
 };
 window.LayerManager = LayerManager;
+window.orderedLayerRecords = orderedLayerRecords;
 
 // =====================================================================
 // MODIFIED: External Layers -- import .kml / .geojson / .json / .shp (+ .dbf .prj .shx) / zipped shapefile
@@ -4098,23 +4494,33 @@ const ExtLayers = (function(){
     function add(name, fc){
         assertWGS84(fc);
         let x = { id: 'ext:' + (++seq), name: name, color: PALETTE[seq % PALETTE.length], visible: true, compare: true, lineStyle: 'solid',
-                  fc: fc, lines: linesOf(fc), nFeat: fc.features.length, layer: null };
+                  fc: fc, lines: linesOf(fc), nFeat: fc.features.length, layer: null, paneName: ensureStackPane('ext:' + seq) };
         x.styleFn = styleOf(x);
         let ptSeq = new Map(), pi = 0;
-        fc.features.forEach(function(f){ if(f.geometry && f.geometry.type === 'Point') ptSeq.set(f, ++pi); });
+        fc.features.forEach(function(f){
+            if(!f.geometry) return;
+            if(f.geometry.type === 'Point'){ ptSeq.set(f, ++pi); }
+            else if(f.geometry.type === 'MultiPoint'){ ptSeq.set(f, pi + 1); pi += (f.geometry.coordinates || []).length; }
+        });
         x.layer = L.geoJSON(fc, {
+            pane: x.paneName,
             style: x.styleFn,
-            // MODIFIED: imported points are drawn like GTFS stops (halte.png icon, "seq. name" label, stop detail popup)
-            pointToLayer: function(f, ll){ return L.marker(ll, { icon: halteIcon }); },
+            // Point and MultiPoint markers share the imported layer's z-order pane.
+            pointToLayer: function(f, ll){ return L.marker(ll, { icon: halteIcon, pane: x.paneName }); },
             onEachFeature: function(f, layer){
                 let p = f.properties || {};
-                if(f.geometry && f.geometry.type === 'Point'){
-                    let sp = stopProps(p, ptSeq.get(f), x);
-                    layer.bindTooltip('<b>' + esc(sp.stop_sequence) + '. ' + esc(sp.stop_name) + '</b>',
-                        { direction: 'top', offset: [0, -14], className: 'halte-label' });
-                    layer.bindPopup(function(){ return buildStopPopup(sp, layer.getLatLng()); }, { maxWidth: 320, className: 'stop-detail-popup' });
-                    layer.on('mouseover', function(){ this.setIcon(halteIconHover); });
-                    layer.on('mouseout', function(){ this.setIcon(halteIcon); });
+                if(f.geometry && (f.geometry.type === 'Point' || f.geometry.type === 'MultiPoint')){
+                    let baseSeq = ptSeq.get(f) || 1, pointIndex = 0;
+                    function bindPoint(marker){
+                        let sp = stopProps(p, baseSeq + pointIndex++, x);
+                        marker.bindTooltip('<b>' + esc(sp.stop_sequence) + '. ' + esc(sp.stop_name) + '</b>',
+                            { direction: 'top', offset: [0, -14], className: 'halte-label' });
+                        marker.bindPopup(function(){ return buildStopPopup(sp, marker.getLatLng()); }, { maxWidth: 320, className: 'stop-detail-popup' });
+                        marker.on('mouseover', function(){ this.setIcon(halteIconHover); });
+                        marker.on('mouseout', function(){ this.setIcon(halteIcon); });
+                    }
+                    if(f.geometry.type === 'Point') bindPoint(layer);
+                    else if(layer.eachLayer) layer.eachLayer(bindPoint);
                     return;
                 }
                 layer.bindPopup(function(){ return popupHtml(x, p); }, { maxWidth: 300 });
@@ -4123,7 +4529,9 @@ const ExtLayers = (function(){
             }
         });
         items.set(x.id, x);
+        layerOrder.unshift({ kind: 'ext', id: x.id });
         group.addLayer(x.layer);
+        syncUnifiedLayerStack();
         refreshSources();
         changed(true);
         return x;
@@ -4145,6 +4553,8 @@ const ExtLayers = (function(){
         let x = items.get(id); if(!x) return;
         group.removeLayer(x.layer);
         items.delete(id);
+        removeLayerOrder('ext', id);
+        removeStackPane(id);
         Overlap.dropExt(id);
         refreshSources();
         changed(true);
@@ -4167,8 +4577,8 @@ const ExtLayers = (function(){
         ids.forEach(function(id){ if(items.has(id)) next.set(id, items.get(id)); });
         items.forEach(function(x, id){ if(!next.has(id)) next.set(id, x); });
         items.clear(); next.forEach(function(x, id){ items.set(id, x); });
-        Array.from(items.values()).reverse().forEach(function(x){ if(x.visible && x.layer.bringToFront) x.layer.bringToFront(); });
         refreshSources();
+        syncUnifiedLayerStack();
     }
     function setLineStyle(id, v){ let x = items.get(id); if(!x) return; x.lineStyle = v; x.layer.setStyle(x.styleFn); }
     function setCompare(id, v){ let x = items.get(id); if(x) x.compare = !!v; }
@@ -4223,7 +4633,9 @@ const ExtLayers = (function(){
             if(last) zoom(last.id);
             setNote(note, msgs.length ? 'warn' : 'ok', 'Imported ' + ok + ' layer(s).' + (msgs.length ? ' ' + msgs.join(' ') : ''));
         } else {
-            setNote(note, 'error', 'Nothing imported. ' + (msgs.join(' ') || 'No supported file selected.'));
+            const reason = msgs.join(' ') || 'No supported file selected.';
+            setNote(note, 'error', 'Nothing imported. ' + reason);
+            window.ErrorDialog.show({title:'Import failed',message:'No supported layer could be imported. ' + reason,details:reason});
         }
     }
 
@@ -5028,6 +5440,9 @@ const Overlap = (function(){
         }
 
         busy = true;
+        const progressButton = $id('ovRun');
+        window.ButtonMotion.start(progressButton); window.ButtonMotion.update(progressButton,0);
+        window.SkeletonMotion.set($id('ovResult'),true);
         $id('ovRun').disabled = true;
         setNote(note, 'loading', 'Analysing\u2026 0%');
 
@@ -5035,6 +5450,7 @@ const Overlap = (function(){
             // MODIFIED: Overlap Analysis -- buffer + clip, limited to the layers ticked / shown in Active Layers
             let res = await computeOverlapBuffer(parts, params, function(f){
                 setNote(note, 'loading', 'Analysing\u2026 ' + Math.round(f * 100) + '%');
+                window.ButtonMotion.update(progressButton,f);
             });
             res._sig = sig; res.sigLite = currentSig();
             res.participants.forEach(function(p, i){ p.routeId = parts[i].routeId; });
@@ -5045,10 +5461,14 @@ const Overlap = (function(){
             if(empty.length) w.push(empty.length + ' selected layer(s) have no geometry and were skipped.');
             if(res.corridors.length === 0) setNote(note, 'warn', 'No shared corridors found with tolerance ' + params.tol + ' m. Try a larger tolerance or smaller minimum length.' + (w.length ? ' ' + w.join(' ') : ''));
             else setNote(note, w.length ? 'warn' : 'ok', res.corridors.length + ' corridor(s), ' + fmtKm(res.totalSharedM) + ' km shared \u2013 ' + res.elapsedMs + ' ms.' + (w.length ? ' ' + w.join(' ') : ''));
+            window.ButtonMotion.update(progressButton,1); window.ButtonMotion.finish(progressButton);
         } catch(err){
             console.error(err);
             setNote(note, 'error', 'Overlap analysis failed: ' + err.message);
+            window.ButtonMotion.fail(progressButton);
+            window.ErrorDialog.show({title:'Overlap analysis failed',message:err.message,details:err.stack || String(err)});
         } finally {
+            window.SkeletonMotion.set($id('ovResult'),false);
             busy = false; $id('ovRun').disabled = false;
         }
     }
@@ -5184,12 +5604,17 @@ const Overlap = (function(){
         return v;
     }
 
-    function bufMin(){   // MODIFIED: minimum continuous overlap
-        let v = parseFloat($id('ovBufMin').value);
-        v = Number.isFinite(v) ? Math.min(5000, Math.max(0, v)) : 400;
-        $id('ovBufMin').value = v;
+    // MODIFIED: minimum continuous overlap -- no upper limit; Infinity when "No limit" is on.
+    // empty / non-numeric -> 500 (default), negative -> 0.
+    function bufMin(){
+        let inf = $id('ovBufInf'), inp = $id('ovBufMin');
+        if(inf && inf.checked) return Infinity;
+        let t = String(inp.value).trim(), v = Number(t.replace(',', '.'));
+        if(t === '' || !Number.isFinite(v)){ v = 500; inp.value = v; }
+        else if(v < 0){ v = 0; inp.value = 0; }
         return v;
     }
+    function minTxt(v){ return v === Infinity ? 'unlimited length (\u221e)' : v + ' m'; }
 
     // subject = the route chosen in the existing Route / Trip selectors (or an imported layer)
     function bufSubject(){
@@ -5258,13 +5683,17 @@ const Overlap = (function(){
         if(!cands.length){ setNote(note, 'warn', 'There are no other routes or imported layers to compare against.'); return; }
 
         busy = true;
+        const progressButton = $id('ovBufRun');
+        window.ButtonMotion.start(progressButton); window.ButtonMotion.update(progressButton,0);
         $id('ovBufRun').disabled = true; $id('ovRun').disabled = true;
+        window.SkeletonMotion.set($id('ovBufResult'),true);
         setNote(note, 'loading', 'Analysing buffer\u2026 0%');
 
         try {
             let minLen = bufMin();
             let res = await computeBufferOverlap(sub, cands, r, minLen, function(f){
                 setNote(note, 'loading', 'Analysing buffer\u2026 ' + Math.round(f * 100) + '%');
+                window.ButtonMotion.update(progressButton,f);
             });
             res.subject.color = sub.color; res.subject.ext = sub.ext; res.subject.routeId = sub.routeId;
             res.minLen = minLen;
@@ -5279,13 +5708,17 @@ const Overlap = (function(){
             drawBuffer(); renderBuffer();
 
             let nR = res.rows.filter(function(x){ return x.kind === 'route'; }).length, nE = res.rows.length - nR;
-            let msg = nR + ' existing route(s)' + (res.compared.ext ? ' and ' + nE + ' imported layer(s)' : '') + ' overlap the ' + r + ' m buffer by \u2265 ' + minLen + ' m \u2013 ' + res.elapsedMs + ' ms.';
+            let msg = nR + ' existing route(s)' + (res.compared.ext ? ' and ' + nE + ' imported layer(s)' : '') + ' overlap the ' + r + ' m buffer by \u2265 ' + minTxt(minLen) + ' \u2013 ' + res.elapsedMs + ' ms.';
             setNote(note, res.warnings.length ? 'warn' : (res.rows.length ? 'ok' : 'warn'),
-                    (res.rows.length ? msg : 'No other route overlaps the ' + r + ' m buffer for at least ' + minLen + ' m.') + (res.warnings.length ? ' ' + res.warnings.join(' ') : ''));
+                    (res.rows.length ? msg : 'No other route overlaps the ' + r + ' m buffer for at least ' + minTxt(minLen) + '.') + (res.warnings.length ? ' ' + res.warnings.join(' ') : ''));
+            window.ButtonMotion.update(progressButton,1); window.ButtonMotion.finish(progressButton);
         } catch(err){
             console.error(err);
             setNote(note, 'error', 'Buffer analysis failed: ' + err.message);
+            window.ButtonMotion.fail(progressButton);
+            window.ErrorDialog.show({title:'Buffer analysis failed',message:err.message,details:err.stack || String(err)});
         } finally {
+            window.SkeletonMotion.set($id('ovBufResult'),false);
             busy = false; $id('ovBufRun').disabled = false; $id('ovRun').disabled = false;
         }
     }
@@ -5316,7 +5749,7 @@ const Overlap = (function(){
         let h = '<div class="kv"><span>Selected</span><b>' + esc(b.subject.label) + '</b></div>' +
                 '<div class="kv"><span>Buffer</span><b>' + b.r + ' m (round joins &amp; caps)</b></div>' +
                 '<div class="kv"><span>Routes compared</span><b>' + b.compared.routes + (b.compared.ext ? ' + ' + b.compared.ext + ' imported' : '') + '</b></div>' +
-                '<div class="kv"><span>Overlapping (\u2265 ' + (b.minLen) + ' m)</span><b>' + b.rows.length + '</b></div>';
+                '<div class="kv"><span>Overlapping (\u2265 ' + minTxt(b.minLen) + ')</span><b>' + b.rows.length + '</b></div>';
         if(b.rows.length){
             h += '<div class="table-wrap"><table class="mini-table"><thead><tr><th>Route / layer <span class="muted">(click to zoom)</span></th><th class="num">Overlap km</th><th class="num">Shapes</th></tr></thead><tbody>';
             b.rows.slice(0, 300).forEach(function(rw){
@@ -5352,7 +5785,7 @@ const Overlap = (function(){
 
     return {
         run: run, clear: clear, setShown: setShown, markStale: markStale, zoomGroup: zoomGroup,
-        runBuffer: runBuffer, clearBuffer: clearBuffer, zoomBuffer: zoomBuffer, dropExt: dropExt,
+        isBusy: function(){ return busy; }, runBuffer: runBuffer, clearBuffer: clearBuffer, zoomBuffer: zoomBuffer, dropExt: dropExt,
         hasBufferResult: function(){ return !!buf && map.hasLayer(overlapLayer); },
         bufferMeters: function(){ return buf ? buf.r : 0; },
         getResult: function(){ return result; },
@@ -5699,6 +6132,7 @@ const Exporter = (function(){
         } catch(err){
             console.error(err);
             setNote(note, 'error', 'Export failed: ' + err.message);
+            window.ErrorDialog.show({title:'Data export failed',message:err.message,details:err.stack || String(err)});
         } finally { setBusy(false); }
     }
 
@@ -5713,11 +6147,13 @@ const Exporter = (function(){
         }
 
         setBusy(true);
+        const progressButton = $id('expXlsx');
+        window.ButtonMotion.start(progressButton);
         try {
             let scope = getScope();
-            if(scope.error){ setNote(note, 'warn', scope.error); return; }
+            if(scope.error){ setNote(note, 'warn', scope.error); window.ButtonMotion.fail(progressButton); return; }
 
-            let prog = function(f){ setNote(note, 'loading', 'Building workbook\u2026 ' + Math.round(f * 100) + '%'); };
+            let prog = function(f){ setNote(note, 'loading', 'Building workbook… ' + Math.round(f * 100) + '%'); window.ButtonMotion.update(progressButton,f); };
             setNote(note, 'loading', 'Building workbook\u2026');
             await yieldUI();
 
@@ -5726,6 +6162,7 @@ const Exporter = (function(){
 
             if(stops.rows.length > 1048575){
                 setNote(note, 'error', 'Too many stop rows for one Excel sheet (' + stops.rows.length.toLocaleString() + ' > 1,048,575). Narrow the scope or use CSV.');
+                window.ButtonMotion.fail(progressButton);
                 return;
             }
             if(stops.rows.length > 400000) toast("Large workbook (" + stops.rows.length.toLocaleString() + " stop rows) \u2013 this may take a moment.", "warn");
@@ -5790,9 +6227,12 @@ const Exporter = (function(){
             if(!cmp) missing.push('comparison');
             if(!cor) missing.push('corridor sheets');
             setNote(note, missing.length ? 'warn' : 'ok', 'Workbook saved (' + stops.rows.length.toLocaleString() + ' stop rows) \u2192 ' + fname + (missing.length ? ' \u2013 omitted: ' + missing.join(', ') + ' (no layers / no overlap analysis).' : ''));
+            window.ButtonMotion.update(progressButton,1); window.ButtonMotion.finish(progressButton);
         } catch(err){
             console.error(err);
             setNote(note, 'error', 'Workbook export failed: ' + err.message);
+            window.ButtonMotion.fail(progressButton);
+            window.ErrorDialog.show({title:'Excel export failed',message:err.message,details:err.stack || String(err)});
         } finally { setBusy(false); }
     }
 
@@ -5814,7 +6254,7 @@ $id('layerList').addEventListener('click', function(ev){
         case 'vis':   setVisible(key, !e.visible); break;
         case 'zoom':  if(!e.visible){ e.visible = true; applyVisibility(e); changed(true); } zoomTo(key); break;
         case 'stops': setStops(key, !e.stopsOn); break;
-        case 'rm':    remove(key); break;
+        case 'rm':    break; // HoldConfirm owns destructive row removal
     }
 });
 $id('layerList').addEventListener('change', function(ev){
@@ -5848,77 +6288,111 @@ $id('layerList').addEventListener('change', function(ev){
     changed(true);
 });
 
-// MODIFIED: Layer reorder -- drag the grip (mouse, touch or pen) or press Alt + Up / Down on it.
-// GTFS layers and imported layers are reordered within their own group; the top of the list is drawn on top.
+// Layer reorder -- drag the grip (mouse, touch or pen) or press Alt + Up / Down.
+// GTFS and imported layers share one order; the top of the list is drawn on top.
 function reorderLayersFromDom(){
-    let list = $id('layerList');
-    let keys = Array.from(list.querySelectorAll('.layer-item[data-key]')).map(function(i){ return i.getAttribute('data-key'); });
-    let pairs = keys.map(function(k){ return [k, registry.get(k)]; }).filter(function(p){ return p[1]; });
-    registry.clear();
-    pairs.forEach(function(p){ registry.set(p[0], p[1]); });
-    pairs.slice().reverse().forEach(function(p){ let l = p[1].layer; if(l && map.hasLayer(l) && l.bringToFront) l.bringToFront(); });
-    ExtLayers.reorder(Array.from(list.querySelectorAll('.layer-item[data-ext]')).map(function(i){ return i.getAttribute('data-ext'); }));
+    const list = $id('layerList');
+    const refs = Array.from(list.querySelectorAll('.layer-item')).map(function(item){
+        return item.hasAttribute('data-ext')
+            ? { kind:'ext', id:item.getAttribute('data-ext') }
+            : { kind:'gtfs', id:item.getAttribute('data-key') };
+    }).filter(function(ref){ return ref.id; });
+    layerOrder.splice(0, layerOrder.length);
+    refs.forEach(function(ref){ layerOrder.push(ref); });
+
+    // Reorder the two backing Maps to match the unified DOM sequence while
+    // retaining their existing data structures for analysis modules.
+    const gtfsKeys = refs.filter(function(r){ return r.kind === 'gtfs'; }).map(function(r){ return r.id; });
+    const gtfsNext = new Map();
+    gtfsKeys.forEach(function(k){ if(registry.has(k)) gtfsNext.set(k, registry.get(k)); });
+    registry.forEach(function(v,k){ if(!gtfsNext.has(k)) gtfsNext.set(k,v); });
+    registry.clear(); gtfsNext.forEach(function(v,k){ registry.set(k,v); });
+
+    ExtLayers.reorder(refs.filter(function(r){ return r.kind === 'ext'; }).map(function(r){ return r.id; }));
+    syncUnifiedLayerStack();
+    renderLegend();
     changed(true);
 }
 (function(){
-    let list = $id('layerList'), drag = null;
-    function sameKind(a, b){ return a.hasAttribute('data-ext') === b.hasAttribute('data-ext'); }
-    function clearMarks(){ list.querySelectorAll('.drop-before, .drop-after').forEach(function(n){ n.classList.remove('drop-before', 'drop-after'); }); }
-    function scroller(){
-        for(let n = list.parentElement; n; n = n.parentElement){
-            let o = getComputedStyle(n).overflowY;
-            if((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n;
-        }
-        return null;
+    const list = $id('layerList');
+    let drag = null;
+    function clearMarks(){ list.querySelectorAll('.drop-before, .drop-after').forEach(function(n){ n.classList.remove('drop-before','drop-after'); }); }
+    function scrollers(){
+        const out = [];
+        [list, list.parentElement].forEach(function(start){
+            for(let n = start; n; n = n.parentElement){
+                const o = getComputedStyle(n).overflowY;
+                if((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight && out.indexOf(n) < 0){ out.push(n); break; }
+            }
+        });
+        return out;
+    }
+    function flip(before){
+        const after = Array.from(list.querySelectorAll('.layer-item'));
+        after.forEach(function(node){
+            const old = before.get(node); if(!old) return;
+            const now = node.getBoundingClientRect();
+            const dx = old.left - now.left, dy = old.top - now.top;
+            if(dx || dy){
+                node.style.transition = 'none';
+                node.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+                requestAnimationFrame(function(){
+                    node.style.transition = ''; node.style.transform = '';
+                });
+            }
+        });
     }
     function end(commit){
         if(!drag) return;
-        let d = drag; drag = null;
+        const d = drag; drag = null;
         d.item.classList.remove('dragging'); document.body.classList.remove('dragging-layer'); clearMarks();
         if(commit && d.target){
+            const before = new Map();
+            Array.from(list.querySelectorAll('.layer-item')).forEach(function(n){ before.set(n,n.getBoundingClientRect()); });
             d.target.parentNode.insertBefore(d.item, d.before ? d.target : d.target.nextSibling);
-            reorderLayersFromDom();
+            flip(before); reorderLayersFromDom();
         }
     }
     list.addEventListener('pointerdown', function(ev){
-        let h = ev.target.closest('.li-drag'); if(!h) return;
-        let item = h.closest('.layer-item'); if(!item) return;
+        const h = ev.target.closest('.li-drag'); if(!h || ev.button !== 0) return;
+        const item = h.closest('.layer-item'); if(!item) return;
         ev.preventDefault();
-        drag = { item: item, target: null, before: true, pid: ev.pointerId, h: h };
+        drag = { item:item, target:null, before:true, pid:ev.pointerId, h:h };
+        try { h.setPointerCapture(ev.pointerId); } catch(err) {}
         item.classList.add('dragging'); document.body.classList.add('dragging-layer');
-        try { h.setPointerCapture(ev.pointerId); } catch(e){}
     });
     list.addEventListener('pointermove', function(ev){
         if(!drag || ev.pointerId !== drag.pid) return;
         clearMarks(); drag.target = null;
-        let sc = scroller();
-        if(sc){                                           // auto-scroll near the edges of the panel
-            let r = sc.getBoundingClientRect();
-            if(ev.clientY < r.top + 36) sc.scrollTop -= 12; else if(ev.clientY > r.bottom - 36) sc.scrollTop += 12;
-        }
-        let el = document.elementFromPoint(ev.clientX, ev.clientY);
-        let over = el && el.closest ? el.closest('.layer-item') : null;
-        if(over && over !== drag.item && list.contains(over) && sameKind(over, drag.item)){
-            let r2 = over.getBoundingClientRect();
+        scrollers().forEach(function(sc){
+            const r = sc.getBoundingClientRect();
+            if(ev.clientY < r.top + 36) sc.scrollTop -= 12;
+            else if(ev.clientY > r.bottom - 36) sc.scrollTop += 12;
+        });
+        const el = document.elementFromPoint(ev.clientX, ev.clientY);
+        const over = el && el.closest ? el.closest('.layer-item') : null;
+        if(over && over !== drag.item && list.contains(over)){
+            const r2 = over.getBoundingClientRect();
             drag.before = ev.clientY < r2.top + r2.height / 2;
-            drag.target = over;
-            over.classList.add(drag.before ? 'drop-before' : 'drop-after');
+            drag.target = over; over.classList.add(drag.before ? 'drop-before' : 'drop-after');
         }
     });
     list.addEventListener('pointerup', function(ev){ if(drag && ev.pointerId === drag.pid) end(true); });
     list.addEventListener('pointercancel', function(){ end(false); });
     list.addEventListener('keydown', function(ev){
         if(!ev.altKey || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
-        let h = ev.target.closest('.li-drag'); if(!h) return;
-        let item = h.closest('.layer-item'); if(!item) return;
-        let sib = ev.key === 'ArrowUp' ? item.previousElementSibling : item.nextElementSibling;
-        if(!sib || !sib.classList.contains('layer-item') || !sameKind(sib, item)) return;
+        const h = ev.target.closest('.li-drag'); if(!h) return;
+        const item = h.closest('.layer-item'); if(!item) return;
+        const sib = ev.key === 'ArrowUp' ? item.previousElementSibling : item.nextElementSibling;
+        if(!sib || !sib.classList.contains('layer-item')) return;
         ev.preventDefault();
-        let up = ev.key === 'ArrowUp';
+        const before = new Map();
+        Array.from(list.querySelectorAll('.layer-item')).forEach(function(n){ before.set(n,n.getBoundingClientRect()); });
+        const up = ev.key === 'ArrowUp';
         item.parentNode.insertBefore(item, up ? sib : sib.nextSibling);
-        reorderLayersFromDom();
-        let again = list.querySelector('.layer-item[' + (item.hasAttribute('data-ext') ? 'data-ext' : 'data-key') + '="' + (item.getAttribute('data-ext') || item.getAttribute('data-key')) + '"] .li-drag');
-        if(again) again.focus();
+        flip(before); reorderLayersFromDom();
+        const selector = item.hasAttribute('data-ext') ? '[data-ext="' + item.getAttribute('data-ext') + '"]' : '[data-key="' + item.getAttribute('data-key') + '"]';
+        const again = list.querySelector('.layer-item' + selector + ' .li-drag'); if(again) again.focus();
     });
 })();
 
@@ -5952,20 +6426,366 @@ $id('addRouteBtn').addEventListener('click', function(){
     addRoute(r, { zoom: true });
 });
 
-$id('removeAllLayers').addEventListener('click', function(){
-    if(!registry.size){ toast("There are no layers to remove.", "warn"); return; }
-    if(!confirm("Remove all " + registry.size + " active layer(s)?")) return;
+window.HoldConfirm.attach($id('removeAllLayers'),900,function(){
+    if(!registry.size){ toast("There are no GTFS layers to remove.", "warn"); return; }
     removeAll();
-    toast("All layers removed.", "ok");
+    toast("All GTFS layers removed.", "ok");
 });
+window.HoldConfirm.attach($id('clearMap'),900,clearMapAction);
+window.HoldConfirm.delegateRows($id('layerList'));
 
 Tabs.onShow('foldCompare', function(){ Compare.render(); });
 
 $id('ovRun').addEventListener('click', function(){ Overlap.run(); });
-$id('ovClear').addEventListener('click', function(){ Overlap.clear(false); });
+window.HoldConfirm.attach($id('ovClear'), 900, function(){ Overlap.clear(false); });
+// =====================================================================
+// Selected-route buffer -- 500 m velocity-tilt threshold slider. The numeric
+// input remains authoritative and may contain arbitrary values above 5,000 m.
+// A 200 ms debounce is retained and only reruns an existing buffer result.
+// =====================================================================
+(function(){
+    const inp=$id('ovBufMin'), inf=$id('ovBufInf'), range=$id('ovBufMinRange');
+    const bubble=$id('ovBufMinBubble'), note=$id('ovBufMinNote');
+    let timer=null,lastFinite=Number(inp.value)||500,lastPointer=null,dragging=false;
+    function setUnlimited(on){
+        if(on){ const v=Number(inp.value); if(inp.value!==''&&Number.isFinite(v)&&v>=0) lastFinite=v; inf.checked=true; inp.disabled=true; inp.value=''; inp.placeholder='∞'; range.disabled=true; }
+        else { inf.checked=false; inp.disabled=false; inp.placeholder=''; range.disabled=false; if(inp.value==='') inp.value=lastFinite; }
+    }
+    function sync(){
+        const v=Number(inp.value);
+        if(inf.checked){ bubble.textContent='∞ No limit'; range.value='5000'; range.setAttribute('aria-valuenow','5000'); range.setAttribute('aria-valuetext','Unlimited'); }
+        else {
+            const finite=inp.value!==''&&Number.isFinite(v)?Math.max(0,v):500;
+            range.value=String(Math.max(0,Math.min(5000,Math.round(finite/500)*500)));
+            range.setAttribute('aria-valuenow',range.value);
+            range.setAttribute('aria-valuetext',finite>5000?finite.toLocaleString()+' m (custom)':finite.toLocaleString()+' m');
+            bubble.textContent=finite.toLocaleString()+' m'+(finite>5000?' · custom':'');
+        }
+        let msg='';
+        if(inf.checked) msg='Unlimited: no minimum corridor length is applied.';
+        else if(inp.value!==''&&v>50000) msg='Very large minimum: few or no routes may pass the filter.';
+        else if(inp.value!==''&&v<0) msg='Negative values are treated as 0.';
+        note.hidden=!msg; note.textContent=msg;
+    }
+    function rerun(){ if(!Overlap.hasBufferResult()) return; if(Overlap.isBusy()){timer=setTimeout(rerun,250);return;} Overlap.runBuffer(); }
+    function changed(){ sync(); clearTimeout(timer); timer=setTimeout(rerun,200); }
+    inp.addEventListener('input',changed);
+    inp.addEventListener('change',function(){
+        if(!inf.checked){ const t=String(inp.value).trim(),v=Number(t); if(t===''||!Number.isFinite(v)) inp.value=500; else if(v<0) inp.value=0; lastFinite=Number(inp.value); }
+        changed();
+    });
+    inf.addEventListener('change',function(){setUnlimited(inf.checked);changed();});
+    range.addEventListener('pointerdown',function(ev){dragging=true;lastPointer={x:ev.clientX,t:ev.timeStamp};});
+    range.addEventListener('input',function(ev){
+        if(inf.checked) return;
+        inp.value=String(Number(range.value)); lastFinite=Number(inp.value);
+        if(lastPointer){
+            const dt=Math.max(1,ev.timeStamp-lastPointer.t),dx=ev.clientX-lastPointer.x;
+            const tilt=Math.max(-18,Math.min(18,(dx/dt)*0.42));
+            if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches) bubble.style.setProperty('--velocity-tilt',tilt+'deg');
+            lastPointer={x:ev.clientX,t:ev.timeStamp};
+        }
+        sync(); changed();
+    });
+    function settle(){dragging=false;lastPointer=null;const v=Number(inp.value)||0;inp.value=String(Math.round(v/500)*500);bubble.style.setProperty('--velocity-tilt','0deg');sync();changed();}
+    range.addEventListener('pointerup',settle); range.addEventListener('pointercancel',settle);
+    range.addEventListener('keyup',function(ev){
+        if(ev.key==='End'){ev.preventDefault();setUnlimited(true);changed();}
+        else if(ev.key==='Home'){ev.preventDefault();setUnlimited(false);inp.value='0';changed();}
+        else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.key)){setUnlimited(false);inp.value=String(Number(range.value));changed();}
+    });
+    range.addEventListener('blur',function(){if(dragging) settle();});
+    sync();
+})();
+
+// =====================================================================
+// MODIFIED: Export -- GeoJSON split (stop sequence = Points only, route line = Lines only) and
+// "Export All Active Layers" (.zip). Everything is EPSG:4326 (RFC 7946: [lon, lat]).
+// Scope: the visible layers in Active Layers; when there are none, the Route / Trip chosen in Data Processing.
+// =====================================================================
+const VX_MODE = { 0: 'Tram / Light rail', 1: 'Subway / Metro', 2: 'Rail', 3: 'Bus', 4: 'Ferry', 5: 'Cable tram', 6: 'Aerial lift', 7: 'Funicular', 11: 'Trolleybus', 12: 'Monorail' };
+const VX_MODE_EXT = { 1: 'Rail', 2: 'Coach', 4: 'Urban rail', 7: 'Bus', 8: 'Trolleybus', 9: 'Tram', 10: 'Water transport', 11: 'Air', 12: 'Ferry', 13: 'Aerial lift', 14: 'Funicular', 15: 'Taxi', 17: 'Miscellaneous' };
+
+function vxMode(routeId){                                // routes.txt route_type -> readable mode
+    let r = routeRow(routeId) || {}, raw = r.route_type;
+    if(raw === undefined || raw === null || String(raw).trim() === '') return { route_type: null, mode: null };
+    let n = parseInt(raw, 10);
+    if(!Number.isFinite(n)) return { route_type: null, mode: null };
+    return { route_type: n, mode: VX_MODE[n] || VX_MODE_EXT[Math.floor(n / 100)] || ('route_type ' + n) };
+}
+function vxSlug(t){ return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'data'; }
+function vxDate(){
+    let d = new Date(), p = function(n){ return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function vxSave(blob, name){
+    let url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+}
+function vxRouteName(routeId){ let n = routeNames(routeId); return n.long || n.short || String(routeId); }
+
+// trips in scope -> { tripIds, routeIds, source }
+function vxScope(){
+    let trips = [], seen = new Set(), source = 'none';
+    function add(t){ t = String(t); if(!seen.has(t)){ seen.add(t); trips.push(t); } }
+    registry.forEach(function(e){ if(e.visible) e.tripIds.forEach(add); });
+    if(trips.length) source = 'active';
+    else if(window.gtfsData){
+        let ix = ensureIdx(), tid = $id('tripSelect').value, rid = $id('routeSelect').value;
+        if(tid){ add(tid); source = 'selection'; }
+        else if(rid){ (ix.tripsByRoute.get(String(rid)) || []).forEach(function(t){ if(isRegularTrip(t)) add(t); }); if(trips.length) source = 'selection'; }
+    }
+    let routes = [], rs = new Set(), tix = window.gtfsTripIndex || {};
+    trips.forEach(function(t){ let r = tix[t] ? String(tix[t].route_id) : null; if(r && !rs.has(r)){ rs.add(r); routes.push(r); } });
+    return { tripIds: trips, routeIds: routes, source: source };
+}
+function vxRouteSlug(routeIds){
+    if(!routeIds.length) return 'data';
+    if(routeIds.length <= 3) return routeIds.map(function(r){ return vxSlug(routeNames(r).short || r); }).join('-');
+    return routeIds.length + '-routes';
+}
+
+// Points only: one ordered sequence per distinct stop pattern (route + stop_id order)
+function vxStopSequenceFC(tripIds){
+    let tix = window.gtfsTripIndex || {}, variants = new Map(), perRoute = new Map();
+    tripIds.forEach(function(t){
+        let stops = getTripStops(t).filter(function(p){ return isValidLonLat(parseFloat(p.stop_lon), parseFloat(p.stop_lat)); });
+        if(!stops.length) return;
+        let info = tix[t] || {}, rid = String(info.route_id || '');
+        let sig = rid + '|' + stops.map(function(p){ return String(p.stop_id).trim(); }).join(',');
+        let v = variants.get(sig);
+        if(v){ v.count++; return; }
+        perRoute.set(rid, (perRoute.get(rid) || 0) + 1);
+        variants.set(sig, { rid: rid, trip: t, info: info, stops: stops, count: 1, n: perRoute.get(rid) });
+    });
+    let features = [];
+    variants.forEach(function(v){
+        let md = vxMode(v.rid);
+        v.stops.forEach(function(p, i){
+            let sq = parseFloat(p.stop_sequence);
+            features.push({
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [parseFloat(p.stop_lon), parseFloat(p.stop_lat)] },
+                properties: {
+                    sequence: i + 1,
+                    stop_sequence: Number.isFinite(sq) ? sq : (p.stop_sequence === undefined ? null : p.stop_sequence),
+                    stop_id: String(p.stop_id).trim(),
+                    stop_name: p.stop_name === undefined ? null : p.stop_name,
+                    route_id: v.rid,
+                    route_name: vxRouteName(v.rid),
+                    mode: md.mode, route_type: md.route_type,
+                    trip_id: v.trip,
+                    direction_id: v.info.direction_id === undefined ? null : v.info.direction_id,
+                    trip_headsign: v.info.trip_headsign || null,
+                    variant: v.n, variant_trip_count: v.count
+                }
+            });
+        });
+    });
+    return { type: 'FeatureCollection', features: features };
+}
+
+// LineString only: one feature per distinct (route, shape)
+function vxRouteLineFC(tripIds){
+    let ix = ensureIdx(), groups = new Map();
+    tripIds.forEach(function(t){
+        let f = ix.featByTrip.get(String(t));
+        if(!f || !f.geometry || f.geometry.type !== 'LineString') return;
+        let p = f.properties, key = p.route_id + '|' + p.shape_id, g = groups.get(key);
+        if(g) g.count++; else groups.set(key, { f: f, count: 1 });
+    });
+    let features = [];
+    groups.forEach(function(g){
+        let p = g.f.properties, rid = String(p.route_id), md = vxMode(rid), n = routeNames(rid);
+        let len = polylineLength(g.f.geometry.coordinates).lengthM;
+        features.push({
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: g.f.geometry.coordinates },
+            properties: {
+                route_id: rid, route_name: vxRouteName(rid), route_short_name: n.short || null, route_long_name: n.long || null,
+                direction_id: p.direction_id === undefined ? null : p.direction_id, trip_headsign: p.trip_headsign || null,
+                shape_id: p.shape_id, trip_count: g.count,
+                length_m: len === null ? null : Math.round(len * 10) / 10, length_km: len === null ? null : Math.round(len / 10) / 100,
+                mode: md.mode, route_type: md.route_type
+            }
+        });
+    });
+    return { type: 'FeatureCollection', features: features };
+}
+
+function vxHasStops(tripIds){ return tripIds.some(function(t){ return getTripStops(t).some(function(p){ return isValidLonLat(parseFloat(p.stop_lon), parseFloat(p.stop_lat)); }); }); }
+function vxHasLines(tripIds){ let ix = ensureIdx(); return tripIds.some(function(t){ return ix.featByTrip.has(String(t)); }); }
+
+function vxActiveCount(){
+    let n = 0;
+    orderedLayerRecords().forEach(function(row){ if(row.value.visible){ n++; if(row.kind==='gtfs' && row.value.stopsOn) n++; } });
+    return n;
+}
+
+function vxSetState(btn, noteEl, ok, why, okTitle){
+    btn.disabled = !ok;
+    btn.title = ok ? okTitle : why;
+    noteEl.hidden = ok; noteEl.textContent = ok ? '' : why;
+}
+function vxRefresh(){
+    let bs = $id('downloadStopSeq'), bl = $id('downloadRouteLine'), ba = $id('exportAllLayers');
+    if(!bs || !bl || !ba) return;
+    let sc = window.gtfsData ? vxScope() : { tripIds: [], routeIds: [], source: 'none' };
+    let none = !window.gtfsData ? 'Load GTFS data first.' : 'Turn on a layer in Active Layers (or choose a Route / Trip) first.';
+    vxSetState(bs, $id('geoNoteStops'), sc.source !== 'none' && vxHasStops(sc.tripIds),
+        sc.source === 'none' ? none : 'The chosen route(s) have no stop records (stop_times.txt), so there is no stop sequence to export.',
+        'Export the ordered stop sequence as Points (GeoJSON)');
+    vxSetState(bl, $id('geoNoteLine'), sc.source !== 'none' && vxHasLines(sc.tripIds),
+        sc.source === 'none' ? none : 'The chosen route(s) have no shape geometry (shapes.txt), so there is no line to export.',
+        'Export the route line as LineString (GeoJSON)');
+    let n = vxActiveCount();
+    if(!ba.dataset.busy){
+        ba.disabled = n === 0;
+        ba.title = n === 0 ? 'Turn on at least one layer to export' : 'Export ' + n + ' active layer(s) as one .zip';
+        $id('exportAllNote').textContent = n === 0 ? 'Turn on at least one layer to export' : n + ' active layer(s) will be exported.';
+    }
+}
+let vxTimer = null;
+function vxRefreshSoon(){ clearTimeout(vxTimer); vxTimer = setTimeout(vxRefresh, 60); }
+
+function vxDownloadFC(prefix){
+    let sc = vxScope();
+    if(sc.source === 'none') return;
+    let isStops = prefix === 'stop_sequence';
+    let fc = isStops ? vxStopSequenceFC(sc.tripIds) : vxRouteLineFC(sc.tripIds);
+    if(!fc.features.length){ vxRefresh(); return; }
+    let name = prefix + '_' + vxRouteSlug(sc.routeIds) + '_' + vxDate() + '.geojson';
+    vxSave(new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json' }), name);
+    toast('Exported ' + fc.features.length + (isStops ? ' stop point(s)' : ' route line(s)') + ' \u2192 ' + name, 'ok');
+}
+$id('downloadStopSeq').addEventListener('click', function(){ vxDownloadFC('stop_sequence'); });
+$id('downloadRouteLine').addEventListener('click', function(){ vxDownloadFC('route_line'); });
+if(window.jQuery) jQuery('#routeSelect, #tripSelect').on('change', vxRefreshSoon);
+
+// ---- Export All Active Layers (.zip) ----
+function vxEntryStopFeatures(e){                         // same stops / de-duplication as the stop markers on the map
+    let seen = new Set(), out = [];
+    e.tripIds.forEach(function(tid){
+        getTripStops(tid).forEach(function(p){
+            let lat = parseFloat(p.stop_lat), lon = parseFloat(p.stop_lon);
+            if(!isValidLonLat(lon, lat)) return;
+            let k = e.type === 'route' ? String(p.stop_id).trim() : (String(p.stop_sequence) + '|' + String(p.stop_id).trim());
+            if(seen.has(k)) return;
+            seen.add(k);
+            out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: Object.assign({}, p) });
+        });
+    });
+    return out;
+}
+function vxCollectActive(){
+    let out = [];
+    orderedLayerRecords().forEach(function(row){
+        if(!row.value.visible) return;
+        if(row.kind === 'gtfs'){
+            const e=row.value, label=(e.type==='route'?'Route ':'')+entryTitle(e), md=vxMode(e.routeId);
+            let fc=e.layer&&e.layer.toGeoJSON?e.layer.toGeoJSON():{type:'FeatureCollection',features:[]};
+            fc.features.forEach(function(f){f.properties=Object.assign({},f.properties,{mode:md.mode,route_type:md.route_type});});
+            if(fc.features.length) out.push({name:label,slug:vxSlug(e.key),kind:e.type==='route'?'route_lines':'trip_line',fc:fc});
+            if(e.stopsOn){const sf=vxEntryStopFeatures(e);if(sf.length)out.push({name:label+' – stops',slug:vxSlug(e.key)+'-stops',kind:'stops',fc:{type:'FeatureCollection',features:sf}});}
+        } else {
+            const x=row.value; out.push({name:x.name+' (imported)',slug:vxSlug(x.name),kind:'imported',fc:{type:'FeatureCollection',features:x.fc.features}});
+        }
+    });
+    return out;
+}
+function vxGeomTypes(fc){ let t = new Set(); fc.features.forEach(function(f){ if(f.geometry) t.add(f.geometry.type); }); return Array.from(t); }
+
+async function vxExportAll(){
+    let btn = $id('exportAllLayers');
+    let layers = vxCollectActive();
+    if(!layers.length){ vxRefresh(); return; }
+    btn.dataset.busy = '1'; btn.disabled = true;
+    let label = btn.textContent; btn.textContent = 'Packaging\u2026';
+    window.ButtonMotion.start(btn);
+    try {
+        await new Promise(function(r){ setTimeout(r, 30); });          // let the loading state paint
+        let date = vxDate(), stampIso = new Date().toISOString(), zip = new JSZip(), used = new Set(), files = [], total = 0;
+        layers.forEach(function(L){
+            let base = L.slug + '_' + date, fname = base + '.geojson', n = 2;
+            while(used.has(fname)) fname = base + '-' + (n++) + '.geojson';
+            used.add(fname);
+            zip.file(fname, JSON.stringify(L.fc));
+            total += L.fc.features.length;
+            files.push({ name: L.name, file: fname, kind: L.kind, feature_count: L.fc.features.length, geometry_types: vxGeomTypes(L.fc), crs: 'EPSG:4326', exported_at: stampIso });
+        });
+        zip.file('manifest.json', JSON.stringify({ generated_at: stampIso, crs: 'EPSG:4326', layer_count: files.length, feature_count: total, layers: files }, null, 2));
+        let blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }, function(m){ btn.textContent = 'Packaging\u2026 ' + Math.round(m.percent) + '%'; window.ButtonMotion.update(btn,m.percent/100); });
+        let zname = 'active_layers_' + date + '.zip';
+        vxSave(blob, zname);
+        toast('Exported ' + files.length + ' layer(s), ' + total + ' feature(s) \u2192 ' + zname, 'ok');
+        window.ButtonMotion.update(btn,1); window.ButtonMotion.finish(btn);
+    } catch(err){
+        console.error(err);
+        toast('Export failed: ' + err.message, 'error');
+        window.ButtonMotion.fail(btn);
+        window.ErrorDialog.show({title:'Layer export failed',message:err.message,details:err.stack || String(err)});
+    } finally {
+        delete btn.dataset.busy; btn.textContent = label; vxRefresh();
+    }
+}
+$id('exportAllLayers').addEventListener('click', vxExportAll);
+vxRefresh();
+
+// =====================================================================
+// COVERAGE KPI DISPLAY
+// Updates the Coverage tab when a "coverage:loaded" event is dispatched.
+// =====================================================================
+window.CoverageMetrics = (function(){
+    const fmt = {
+        population: function(n){ return Math.round(n).toLocaleString('id-ID'); },
+        area: function(n){ return n.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); },
+        rwCount: function(n){ return Math.round(n).toLocaleString('id-ID'); }
+    };
+    function paint(key, text){
+        const el = document.querySelector('#covKpis [data-kpi="' + key + '"]');
+        if(el) el.textContent = text;
+    }
+    function setKpis(d){
+        d = d || {};
+        let any = false;
+        Object.keys(fmt).forEach(function(k){
+            let v = Number(d[k]);
+            if(d[k] !== undefined && d[k] !== null && Number.isFinite(v)){ paint(k, fmt[k](v)); any = true; }
+        });
+        if(any){
+            let st = $id('covStatus');
+            if(st){ st.className = 'note ok'; st.textContent = 'Coverage figures loaded.'; }
+        }
+    }
+    function reset(){
+        Object.keys(fmt).forEach(function(k){
+            const el = document.querySelector('#covKpis [data-kpi="' + k + '"]');
+            if(el) el.innerHTML = '<i class="skeleton"></i>';
+        });
+        let st = $id('covStatus');
+        if(st){ st.className = 'note empty'; st.textContent = 'No coverage dataset loaded yet.'; }
+    }
+    document.addEventListener('coverage:loaded', function(ev){ setKpis(ev.detail); });
+    return { setKpis: setKpis, reset: reset };
+})();
+
+// ---- collapse the upload accordion once GTFS data is ready ----
+(function(){
+    const chip = $id('headerChip'), acc = $id('accData');
+    if(!chip || !acc || !window.MutationObserver) return;
+    let was = chip.classList.contains('ready');
+    new MutationObserver(function(){
+        let now = chip.classList.contains('ready');
+        if(now && !was) acc.open = false;
+        was = now;
+    }).observe(chip, { attributes: true, attributeFilter: ['class'] });
+})();
+
 // MODIFIED: Overlap Analysis -- selected-route buffer
 $id('ovBufRun').addEventListener('click', function(){ Overlap.runBuffer(); });
-$id('ovBufClear').addEventListener('click', function(){ Overlap.clearBuffer(); });
+window.HoldConfirm.attach($id('ovBufClear'), 900, function(){ Overlap.clearBuffer(); });
 $id('ovBufResult').addEventListener('click', function(ev){
     let tr = ev.target.closest('tr[data-bkey]');
     if(tr) Overlap.zoomBuffer(tr.getAttribute('data-bkey'));
@@ -7350,7 +8170,7 @@ async function validateAll(run){
 // ---------------------------------------------------------------
 // 5. RUN + RESULTS MODEL
 // ---------------------------------------------------------------
-let V = null, running = false;
+let V = null, running = false, validationRun = null;
 const ui = { sev: "ALL", kind: "ALL", file: "", group: "file", q: "", limits: {} };
 
 function totals(run){
@@ -7376,10 +8196,22 @@ async function runValidation(){
         U.setNote(note, "warn", "Upload a GTFS ZIP first."); return;
     }
     running = true; $("vRun").disabled = true; $("vCsv").disabled = true;
+    const validationButton = $("vRun");
+    window.ButtonMotion.start(validationButton); window.ButtonMotion.update(validationButton,0);
+    window.SkeletonMotion.set($("vResults"),true);
     U.setNote(note, "loading", "Validating\u2026");
-    progressCb = function(file, f){ U.setNote(note, "loading", "Validating " + file + "\u2026 " + Math.round(f * 100) + "%"); };
+    progressCb = function(file, f){
+        U.setNote(note, "loading", "Validating " + file + "\u2026 " + Math.round(f * 100) + "%");
+        const baseFile = String(file).replace(/\s+\(trips\)$/, '');
+        const files = validationRun && validationRun.files ? validationRun.files : [];
+        let index = files.indexOf(baseFile);
+        if(index < 0) index = Math.max(0, files.length - 1);
+        const total = Math.max(1,Object.keys(window.gtfsRaw || {}).length);
+        window.ButtonMotion.update(validationButton,Math.min(.96,(index + Math.max(0,Math.min(1,f))) / total));
+    };
     try {
         const run = newRun();
+        validationRun = run;
         await validateAll(run);
         run.finished = Date.now();
         V = run; ui.limits = {};
@@ -7390,11 +8222,15 @@ async function runValidation(){
             (t.ERROR ? t.ERROR.toLocaleString() + " error(s)" : "No errors") + ", " + t.WARNING.toLocaleString() + " warning(s), " + t.INFO.toLocaleString() + " info.");
         updateBadge(t);
         $("vCsv").disabled = false;
+        window.ButtonMotion.update(validationButton,1); window.ButtonMotion.finish(validationButton);
     } catch(err){
         console.error(err);
         U.setNote(note, "error", "Validation stopped: " + err.message);
+        window.ButtonMotion.fail(validationButton);
+        window.ErrorDialog.show({title:'GTFS validation failed',message:err.message,details:err.stack || String(err)});
     } finally {
-        running = false; progressCb = null; $("vRun").disabled = false;
+        window.SkeletonMotion.set($("vResults"),false);
+        running = false; progressCb = null; validationRun = null; $("vRun").disabled = false;
     }
 }
 
@@ -7653,6 +8489,7 @@ var PngUI = (function(){
         $("pngCustomRatio").hidden = st.ratio !== "custom";
         $("pngRW").value = st.rw; $("pngRH").value = st.rh;
         $("pngUnit").querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-unit") === st.unit ? "true" : "false"); });
+        requestAnimationFrame(updateTabGlides);
         $("pngLock").setAttribute("aria-pressed", st.lock ? "true" : "false");
         $("pngW").step = st.unit === "px" ? "1" : "0.1"; $("pngH").step = $("pngW").step;
 
@@ -7804,6 +8641,7 @@ async function exportMapAsPng(){
     const W = S.wpx, H = S.hpx, DPI = S.dpi;
     const originalText = btn.textContent;
     PngUI.setBusy(true);
+    window.ButtonMotion.start(btn); window.ButtonMotion.update(btn,0);
     btn.textContent = "Rendering\u2026 0%";
     UI.setNote(note, "loading", "Rendering " + W.toLocaleString() + " \u00d7 " + H.toLocaleString() + " px\u2026");
     let canvas = null;
@@ -7873,91 +8711,75 @@ async function exportMapAsPng(){
                     });
                 }
             }
-            await _poolRun(tasks, 16, function(p){ btn.textContent = "Rendering\u2026 " + Math.round(p * 80) + "%"; });
+            await _poolRun(tasks, 16, function(p){ btn.textContent = "Rendering\u2026 " + Math.round(p * 80) + "%"; window.ButtonMotion.update(btn,p*.8); });
         }
 
-        // ---- 2. route lines + overlap corridors (visible layers only) ----
+        // ---- 2. unified visible layer stack (bottom -> top) ----
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
-        // MODIFIED: Export -- dashed / dotted lines are exported exactly as drawn on the map (pattern scales with the output)
         const dashOf = function(o){
             return o.dashArray ? String(o.dashArray).split(/[\s,]+/).map(Number).filter(function(n){ return isFinite(n); }).map(function(n){ return n * k; }) : [];
         };
-
-        eachLeaf({ eachLayer: function(fn){
-            selectedRouteLayer.eachLayer(fn);
-            if(map.hasLayer(overlapLayer)) overlapLayer.eachLayer(fn);
-        } }, function(l){
-            if(!(l instanceof L.Polyline) || l instanceof L.Polygon) return;
-            const o = l.options;
-            flattenLatLngs(l.getLatLngs(), []).forEach(function(ring){
-                ctx.beginPath();
-                ring.forEach(function(ll, i){
-                    const p = toCanvas(ll);
-                    if(i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-                });
-                ctx.globalAlpha = (o.opacity !== undefined ? o.opacity : 1);
-                ctx.strokeStyle = o.color || "#3388ff";
-                ctx.lineWidth = (o.weight || 3) * k;
-                ctx.setLineDash(dashOf(o));
-                ctx.lineCap = o.lineCap || "round";
-                ctx.stroke();
-            });
-        });
-        ctx.setLineDash([]); ctx.lineCap = "round";
-        ctx.globalAlpha = 1;
-
-        // MODIFIED: Export -- imported layers (KML / GeoJSON / SHP): lines with their dash style, polygons filled
-        eachLeaf(ExtLayers.group, function(l){
-            if(!(l instanceof L.Polyline)) return;            // L.Polygon extends L.Polyline
-            const o = l.options, isPoly = l instanceof L.Polygon;
-            ctx.beginPath();
-            flattenLatLngs(l.getLatLngs(), []).forEach(function(ring){
-                ring.forEach(function(ll, i){
-                    const p = toCanvas(ll);
-                    if(i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-                });
-                if(isPoly) ctx.closePath();
-            });
-            if(isPoly && o.fill !== false){
-                ctx.globalAlpha = (o.fillOpacity !== undefined ? o.fillOpacity : 0.2);
-                ctx.fillStyle = o.fillColor || o.color || "#3388ff";
-                ctx.fill("evenodd");
-            }
-            if(o.stroke !== false){
-                ctx.globalAlpha = (o.opacity !== undefined ? o.opacity : 1);
-                ctx.strokeStyle = o.color || "#3388ff";
-                ctx.lineWidth = (o.weight || 3) * k;
-                ctx.setLineDash(dashOf(o));
-                ctx.lineCap = o.lineCap || "round";
-                ctx.stroke();
-            }
-        });
-        ctx.setLineDash([]); ctx.lineCap = "round";
-        ctx.globalAlpha = 1;
-        btn.textContent = "Rendering\u2026 88%";
-
-        // ---- 3. visible stops ----
-        const iconCache = {}, stopJobs = [];
-        // MODIFIED: Export -- imported points (halte icon) are exported together with the stops
-        eachLeaf({ eachLayer: function(fn){ stopLayer.eachLayer(fn); ExtLayers.group.eachLayer(fn); } }, function(l){
-            if(!(l instanceof L.Marker)) return;
-            const ic = l.options.icon && l.options.icon.options;
-            if(!ic || !ic.iconUrl) return;
-            const p = toCanvas(l.getLatLng());
-            const sz = ic.iconSize || [25, 25];
-            const an = ic.iconAnchor || [sz[0] / 2, sz[1] / 2];
-            if(!iconCache[ic.iconUrl]) iconCache[ic.iconUrl] = loadImg(ic.iconUrl);
-            stopJobs.push(iconCache[ic.iconUrl].then(function(img){
-                if(img){ ctx.drawImage(img, p.x - an[0] * k, p.y - an[1] * k, sz[0] * k, sz[1] * k); }
-                else {
-                    ctx.beginPath(); ctx.arc(p.x, p.y, 6 * k, 0, Math.PI * 2);
-                    ctx.fillStyle = "#ffffff"; ctx.fill();
-                    ctx.lineWidth = 3 * k; ctx.strokeStyle = "#2974b0"; ctx.stroke();
+        const iconCache = {};
+        async function drawLeaf(root){
+            const leaves=[]; eachLeaf(root,function(l){leaves.push(l);});
+            for(const l of leaves){
+                if(l instanceof L.Marker){
+                    const ic=l.options.icon&&l.options.icon.options;
+                    const p=toCanvas(l.getLatLng());
+                    if(ic&&ic.iconUrl){
+                        const sz=ic.iconSize||[25,25],an=ic.iconAnchor||[sz[0]/2,sz[1]/2];
+                        if(!iconCache[ic.iconUrl]) iconCache[ic.iconUrl]=loadImg(ic.iconUrl);
+                        const img=await iconCache[ic.iconUrl];
+                        if(img) ctx.drawImage(img,p.x-an[0]*k,p.y-an[1]*k,sz[0]*k,sz[1]*k);
+                        else {ctx.beginPath();ctx.arc(p.x,p.y,6*k,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3*k;ctx.strokeStyle='#2974b0';ctx.stroke();}
+                    } else {ctx.beginPath();ctx.arc(p.x,p.y,5*k,0,Math.PI*2);ctx.fillStyle=l.options.fillColor||'#fff';ctx.fill();ctx.lineWidth=(l.options.weight||2)*k;ctx.strokeStyle=l.options.color||'#2974b0';ctx.stroke();}
+                    continue;
                 }
-            }));
-        });
-        await Promise.all(stopJobs);
+                if(!(l instanceof L.Polyline)) continue;
+                const o=l.options,isPoly=l instanceof L.Polygon;
+                const rings=flattenLatLngs(l.getLatLngs(),[]);
+                ctx.beginPath();
+                rings.forEach(function(ring){
+                    ring.forEach(function(ll,i){const pt=toCanvas(ll);if(i===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y);});
+                    if(isPoly) ctx.closePath();
+                });
+                if(isPoly&&o.fill!==false){
+                    ctx.globalAlpha=(o.fillOpacity!==undefined?o.fillOpacity:0.2);
+                    ctx.fillStyle=o.fillColor||o.color||'#3388ff';
+                    ctx.fill('evenodd');
+                }
+                if(o.stroke!==false){
+                    ctx.globalAlpha=(o.opacity!==undefined?o.opacity:1);
+                    ctx.strokeStyle=o.color||'#3388ff';
+                    ctx.lineWidth=(o.weight||3)*k;
+                    ctx.setLineDash(dashOf(o));
+                    ctx.lineCap=o.lineCap||'round';
+                    ctx.stroke();
+                }
+                ctx.setLineDash([]); ctx.globalAlpha=1;
+            }
+        }
+
+        // Bottom-most records are painted first; index 0 is the frontmost.
+        const stack = orderedLayerRecords().slice().reverse();
+        for(let si=0;si<stack.length;si++){
+            const row=stack[si], item=row.value;
+            if(!item.visible) continue;
+            if(row.kind==='gtfs'){
+                await drawLeaf(item.layer);
+                if(item.stopsOn&&item.stopsGroup) await drawLeaf(item.stopsGroup);
+            } else {
+                await drawLeaf(item.layer);
+            }
+            window.ButtonMotion.update(btn,Math.min(.88,.12+.76*((si+1)/Math.max(1,stack.length))));
+        }
+
+        // Overlap corridors are always above user layers (custom pane z-index 700).
+        if(map.hasLayer(overlapLayer)) await drawLeaf(overlapLayer);
+        ctx.setLineDash([]); ctx.lineCap = "round"; ctx.globalAlpha = 1;
+        btn.textContent = "Rendering\u2026 90%";
+        window.ButtonMotion.update(btn,.9);
 
         // ---- 4. highlighted stop ring ----
         eachLeaf(focusLayer, function(l){
@@ -8016,11 +8838,14 @@ async function exportMapAsPng(){
         UI.setNote(note, kind, W.toLocaleString() + " \u00d7 " + H.toLocaleString() + " px \u00b7 " + (finalBlob.size / 1048576).toFixed(2) + " MB \u00b7 " + DPI + " DPI metadata" +
             (base ? " \u00b7 tiles " + tilesOk + "/" + (tilesOk + tilesFail) : "") + (msgs.length ? ". " + msgs.join(" ") : "."));
         UI.toast(kind === "ok" ? "PNG exported." : "PNG exported with warnings \u2013 see the PNG panel.", kind);
+        window.ButtonMotion.update(btn,1); window.ButtonMotion.finish(btn);
 
     } catch(err){
         console.error(err);
         UI.setNote(note, "error", "Export PNG failed: " + err.message);
         UI.toast("PNG export failed: " + err.message, "error");
+        window.ButtonMotion.fail(btn);
+        window.ErrorDialog.show({title:"PNG export failed",message:err.message,details:err.stack || String(err)});
     } finally {
         if(canvas){ canvas.width = 0; canvas.height = 0; }      // release memory
         btn.textContent = originalText;
