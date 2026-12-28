@@ -1,0 +1,47 @@
+name: RW Public Transport Coverage
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/stops.txt"
+      - "data/RW_DKI_2025.geojson"
+      - "data/stops_stasiun.geojson"
+      - "scripts/rw_coverage_analysis.py"
+      - "requirements.txt"
+      - ".github/workflows/rw-coverage.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run 8-step RW coverage pipeline
+        run: python scripts/rw_coverage_analysis.py
+
+      - name: Upload intermediate QC layers as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rw-coverage-intermediates
+          path: outputs/intermediates/
+          retention-days: 30
+
+      - name: Commit final & web outputs to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add outputs/final/ outputs/web/
+          git diff --cached --quiet || git commit -m "Update RW coverage outputs [skip ci]"
+          git push
