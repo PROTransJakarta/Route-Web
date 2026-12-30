@@ -1,0 +1,125 @@
+/* =====================================================================
+   styles/tokens.css  --  design tokens (colour, type, spacing, radius, shadow, z-index)
+   Loaded AFTER the inline <style> of index.html, so the legacy variable names
+   used all over the app (--c-navy, --card, --border, --text ...) are re-mapped
+   here onto one restrained slate/charcoal palette with ONE accent colour.
+   ===================================================================== */
+:root{
+    /* ---- typography ---- */
+    --font-ui: "Inter","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
+    --fs-xs: 11px;  --fs-sm: 12.5px;  --fs-md: 13.5px;  --fs-lg: 15px;  --fs-xl: 18px;
+    --fw-regular: 500;  --fw-semibold: 600;  --fw-bold: 700;
+
+    /* ---- spacing scale (8px base) ---- */
+    --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;  --sp-4: 16px;  --sp-5: 24px;  --sp-6: 32px;
+
+    /* ---- radius (8 - 12 px) ---- */
+    --r-sm: 8px;  --r-md: 10px;  --r-lg: 12px;  --r-pill: 999px;
+
+    /* ---- hit targets (Fitts) ---- */
+    --hit-min: 40px;  --hit: 44px;
+
+    /* ---- layout ---- */
+    --drawer-w: 340px;   /* 300 - 340 px on desktop */
+    --topbar-h: 56px;
+    --gap: 10px;
+
+    /* ---- z-index scale ---- */
+    --z-map: 0;  --z-hud: 900;  --z-legend: 1000;  --z-controls: 1001;
+    --z-drawer: 1100;  --z-topbar: 1200;  --z-toast: 2000;
+
+    /* ---- slate ramp ---- */
+    --slate-50:#f8fafc;  --slate-100:#f1f5f9;  --slate-200:#e2e8f0;  --slate-300:#cbd5e1;
+    --slate-400:#94a3b8; --slate-500:#64748b;  --slate-600:#475569;  --slate-700:#334155;
+    --slate-800:#1e293b; --slate-900:#0f172a;  --slate-950:#0b1120;
+
+    /* ---- the single accent ---- */
+    --accent: #2974b0;
+    --accent-strong: #1f5f95;
+    --accent-soft: rgba(41,116,176,.12);
+    --accent-ring: rgba(41,116,176,.32);
+
+    /* ---- semantic surfaces / ink (light) ---- */
+    --surface-0: #f4f6f9;           /* drawer background */
+    --surface-1: #ffffff;           /* cards, inputs */
+    --surface-2: #eaeef3;           /* wells, hover */
+    --topbar-bg: var(--slate-900);
+    --topbar-fg: #f8fafc;
+    --line: rgba(15,23,42,.10);     /* 1px subtle border */
+    --line-strong: rgba(15,23,42,.18);
+    --ink: var(--slate-900);
+    --ink-2: var(--slate-600);
+    --ink-3: var(--slate-500);
+
+    /* ---- status ---- */
+    --ok: #1f7a45;   --ok-soft: rgba(31,122,69,.12);
+    --err: #b3261e;  --err-soft: rgba(179,38,30,.10);
+    --warn: #8a5a00; --warn-soft: rgba(255,192,0,.20);  --warn-line: #ffc000;
+
+    /* ---- elevation ---- */
+    --shadow-1: 0 1px 2px rgba(15,23,42,.06), 0 4px 12px rgba(15,23,42,.08);
+    --shadow-2: 0 12px 32px rgba(15,23,42,.18), 0 2px 6px rgba(15,23,42,.08);
+
+    /* =================================================================
+       LEGACY NAMES (used by the existing inline CSS and JS) -> re-mapped
+       ================================================================= */
+    --c-navy: var(--slate-900);
+    --c-blue: var(--accent);
+    --c-accent: var(--accent);
+    --c-light: var(--slate-300);
+    --c-grey: var(--slate-500);
+    --c-yellow: #ffc000;                 /* kept for warnings only */
+    --sb-bg: var(--slate-900);
+    --sb-fg: #ffffff;
+    --sb-fg-dim: var(--slate-300);
+    --panel-bg: var(--surface-0);
+    --card: var(--surface-1);
+    --border: var(--line);
+    --fill: rgba(15,23,42,.045);
+    --fill-strong: rgba(15,23,42,.09);
+    --text: var(--ink);
+    --text2: var(--ink-2);
+    --muted: var(--ink-3);
+    --btn: var(--accent);
+    --btn-fg: #ffffff;
+    --btn-soft: var(--accent-soft);
+    --btn-soft-fg: var(--accent-strong);
+    --link: var(--accent);
+    --focus: var(--accent);
+    --hl: var(--c-yellow);
+    --hl-soft: var(--warn-soft);
+    --hl-text: var(--warn);
+    --shadow: var(--shadow-2);
+    --map-ctl-bg: var(--surface-1);
+    --map-ctl-fg: var(--accent);
+    --map-ctl-hover: var(--surface-2);
+}
+
+@media (prefers-color-scheme: dark){
+    :root{
+        --surface-0: #12161d;
+        --surface-1: #1a2029;
+        --surface-2: #232b37;
+        --topbar-bg: #0d1117;
+        --line: rgba(226,232,240,.12);
+        --line-strong: rgba(226,232,240,.22);
+        --ink: #e8edf4;
+        --ink-2: #aab6c5;
+        --ink-3: #8b98a9;
+        --accent: #4c93d2;
+        --accent-strong: #8fbfe8;
+        --accent-soft: rgba(76,147,210,.20);
+        --accent-ring: rgba(76,147,210,.40);
+        --ok: #59c98a;  --ok-soft: rgba(89,201,138,.16);
+        --err: #ff8a80; --err-soft: rgba(255,138,128,.16);
+        --warn: #ffc000; --warn-soft: rgba(255,192,0,.16);
+        --shadow-1: 0 1px 2px rgba(0,0,0,.4), 0 4px 12px rgba(0,0,0,.35);
+        --shadow-2: 0 12px 32px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4);
+        --fill: rgba(226,232,240,.06);
+        --fill-strong: rgba(226,232,240,.13);
+        --c-light: #aab6c5;
+        --btn: var(--accent);
+        --btn-soft-fg: var(--accent-strong);
+        --link: var(--accent-strong);
+    }
+}

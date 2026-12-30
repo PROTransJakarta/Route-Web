@@ -1,0 +1,101 @@
+/* =====================================================================
+   styles/animations.css  --  motion tokens + restrained transitions
+   RULES: only `transform` and `opacity` are ever animated (GPU composited),
+   one easing curve, no springs / glows / loops (except the loading spinner).
+   ===================================================================== */
+:root{
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-micro: 150ms;      /* hover, toggle, active pill */
+    --dur-panel: 260ms;      /* drawer / panel slide + fade (240 - 280 ms) */
+    --dur-toast: 200ms;      /* modal / toast enter + exit */
+    --dur-count: 450ms;      /* KPI count-up (350 - 500 ms), read by JS */
+    --travel-s: 6px;         /* small slide distance */
+}
+
+/* ---- guard: whatever an older rule transitions (background, width, filter ...),
+        only transform + opacity may animate. Colours switch instantly. ---- */
+*, *::before, *::after{
+    transition-property: transform, opacity !important;
+}
+
+/* ---- micro-interactions: hover tint is an overlay fading in (opacity),
+        pressed state is an instant scale (transform) ---- */
+.btn, .sub-btn, .rib-btn, .chip, .icon-btn, .tb-btn, .li-act button, .kml-list button,
+.file-btn, #sidebarToggle, .locate-control, .leaflet-control-zoom a{
+    position: relative;
+    transition: transform var(--dur-micro) var(--ease), opacity var(--dur-micro) var(--ease);
+}
+.btn::before, .sub-btn::before, .chip::before, .icon-btn::before, .tb-btn::before, .li-act button::before,
+.kml-list button::before, .file-btn::before, #sidebarToggle::before, .rib-btn::before{
+    content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor;
+    opacity: 0; pointer-events: none;
+    transition: opacity var(--dur-micro) var(--ease);
+}
+.btn:hover::before, .sub-btn:hover::before, .chip:hover::before, .icon-btn:hover::before, .tb-btn:hover::before,
+.li-act button:hover::before, .kml-list button:hover::before, .file-btn:hover::before,
+#sidebarToggle:hover::before, .rib-btn:hover::before{ opacity: .10; }
+.btn:disabled::before{ opacity: 0 !important; }
+.btn:active, .sub-btn:active, .rib-btn:active, .chip:active, .icon-btn:active, .tb-btn:active,
+.li-act button:active, #sidebarToggle:active, .locate-control:active{ transform: scale(.97); }
+.btn:disabled:active{ transform: none; }
+
+/* ---- active pill / underline: slides in with scaleX ---- */
+.rib-btn::after, .sub-btn::after{
+    content: ""; position: absolute; left: 14%; right: 14%; bottom: 0; height: 2px; border-radius: 2px;
+    background: var(--accent); transform: scaleX(0); transform-origin: center; opacity: 0;
+    transition: transform var(--dur-micro) var(--ease), opacity var(--dur-micro) var(--ease);
+}
+.rib-btn[aria-selected="true"]::after, .sub-btn[aria-current="true"]::after{ transform: scaleX(1); opacity: 1; }
+
+/* ---- toggle switch knob ---- */
+.switch .slider::before{ transition: transform var(--dur-micro) var(--ease); }
+.chip[aria-pressed="true"]{ transform: none; }
+
+/* ---- drawer: slides in from the left (desktop) / up (mobile sheet) ---- */
+#sidebar{
+    transition: transform var(--dur-panel) var(--ease), opacity var(--dur-panel) var(--ease);
+    will-change: transform, opacity;
+}
+
+/* ---- tab / sub-panel content: short fade + rise when it becomes visible ---- */
+.tab-panel:not([hidden]), .sub-panel:not([hidden]){ animation: panel-in var(--dur-panel) var(--ease) both; }
+@keyframes panel-in{
+    from{ opacity: 0; transform: translateY(var(--travel-s)); }
+    to{   opacity: 1; transform: none; }
+}
+
+/* ---- accordion body ---- */
+details.fold[open] > .fold-body{ animation: panel-in var(--dur-panel) var(--ease) both; }
+
+/* ---- HUD follows the drawer (translate, never left/top) ---- */
+#hud{ transition: transform var(--dur-panel) var(--ease), opacity var(--dur-panel) var(--ease); }
+
+/* ---- toast: enter / exit 200 ms ---- */
+.toast{ transition: transform var(--dur-toast) var(--ease), opacity var(--dur-toast) var(--ease); }
+
+/* ---- layers appear on the map: fade in (peak: toggling layers / buffers / coverage) ---- */
+.leaflet-overlay-pane svg path.leaflet-interactive,
+.leaflet-overlay-pane svg path.overlap-fade{ animation: layer-in var(--dur-panel) var(--ease) both; }
+@keyframes layer-in{ from{ opacity: 0; } to{ opacity: 1; } }
+
+/* ---- skeleton / shimmer placeholder (transform + opacity only) ---- */
+.skeleton{
+    position: relative; display: inline-block; overflow: hidden; vertical-align: middle;
+    min-width: 56px; height: 1em; border-radius: 6px; background: var(--fill-strong);
+}
+.skeleton::after{
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, var(--fill-strong), transparent);
+    animation: shimmer 1.4s var(--ease) infinite;
+}
+@keyframes shimmer{ to{ transform: translateX(100%); } }
+
+/* ---- reduced motion: no slide / fade / count transitions ---- */
+@media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+        animation-duration: .001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
+        transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+    }
+    .skeleton::after{ animation: none; transform: none; opacity: .5; }
+    .spin{ animation: none !important; }
+}
