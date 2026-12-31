@@ -1558,34 +1558,72 @@ details.fold[open] > .fold-body{ animation: panel-in var(--dur-panel) var(--ease
 
 <!-- STITCHED: RW coverage panel (code.html) -->
 <style>
-    #covKpis[hidden], #covStatus[hidden]{ display: none !important; }
+    #covKpis[hidden], #covStatus[hidden], #covManual[hidden]{ display: none !important; }
     #rw-cov-progress{ width: 0%; height: 100%; border-radius: 4px; background: var(--c-accent); }
-    #rw-cov-panel .progress-track{ margin-top: 12px; }
     #rw-cov-panel .kml-list button:disabled{ opacity: .45; cursor: not-allowed; }
-    /* fallbacks only: styles/layout.css wins when it is present */
-    :where(#rw-cov-panel .kpi-grid){ display: grid; gap: 8px; margin: 8px 0; }
-    :where(#rw-cov-panel .kpi-card){ display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
-    :where(#rw-cov-panel .kpi-value){ font-weight: 800; }
+    #rw-cov-panel .ctl{ width: 100%; box-sizing: border-box; }
+    #rw-cov-panel textarea.ctl{ height: auto; min-height: 92px; padding: 8px 10px; resize: vertical; font-family: inherit; }
+    #rw-cov-panel .seg{ display: flex; }
+    #rw-cov-panel .seg button{ flex: 1; }
 </style>
 <div id="rw-cov-panel">
-    <div class="btn-grid">
-        <button id="rw-cov-rerun" type="button" class="btn primary">Run analysis</button>
-        <button id="rw-cov-png" type="button" class="btn" disabled title="Run the analysis first">Export PNG</button>
-    </div>
-    <div class="progress-track"><div id="rw-cov-progress"></div></div>
-    <p class="hint" id="rw-cov-status">Not run yet. Press Run analysis (downloads about 25 MB and can take a few minutes).</p>
+    <details class="fold acc" open>
+        <summary><span>Stop data</span></summary>
+        <div class="fold-body">
+            <div class="seg" id="covSeg" role="group" aria-label="Stop data source">
+                <button type="button" data-src="repo" aria-pressed="true">Repository (default)</button>
+                <button type="button" data-src="manual" aria-pressed="false">Manual input</button>
+            </div>
+            <div id="covManual" hidden>
+                <label class="field-label" for="covPaste" style="margin-top:12px">Paste stops</label>
+                <textarea id="covPaste" class="ctl" placeholder="name, lat, lng (one stop per line)"></textarea>
+                <button id="covParse" type="button" class="btn small wide">Parse &amp; Add Stops</button>
+                <label class="field-label" for="covName">Single stop</label>
+                <input id="covName" class="ctl" placeholder="Stop name (optional)">
+                <div class="form-grid" style="margin-top:8px">
+                    <label>Latitude<input id="covLat" class="ctl" inputmode="decimal" placeholder="-6.1935"></label>
+                    <label>Longitude<input id="covLng" class="ctl" inputmode="decimal" placeholder="106.8230"></label>
+                </div>
+                <button id="covAdd" type="button" class="btn small accent wide">+ Add Stop</button>
+                <div class="checkbox-row"><input id="covClick" type="checkbox"><label for="covClick">Add stops by clicking the map</label></div>
+                <p class="note" id="covCount" aria-live="polite">0 manual stops</p>
+                <button id="covClear" type="button" class="btn small danger wide">Clear Manual Stops</button>
+            </div>
+        </div>
+    </details>
 
-    <div id="rw-cov-kpis"></div>
-    <p class="hint" id="rw-cov-meta"></p>
+    <details class="fold acc" open>
+        <summary><span>Results</span></summary>
+        <div class="fold-body">
+            <div class="progress-track"><div id="rw-cov-progress"></div></div>
+            <p class="hint" id="rw-cov-status" aria-live="polite">Not run yet. The first run downloads about 25 MB and can take a few minutes.</p>
+            <div id="rw-cov-kpis"></div>
+            <p class="hint" id="rw-cov-meta"></p>
+        </div>
+    </details>
 
     <details class="fold acc" open>
         <summary><span>Map layers</span></summary>
         <div class="fold-body">
             <p class="section-title">Served population per RW</p>
             <div id="rw-cov-legend"></div>
-            <button id="rw-cov-toggle-rw" type="button" class="btn wide" disabled>Show RW Layer</button>
-            <button id="rw-cov-toggle-svc" type="button" class="btn wide" disabled>Show Service Area</button>
-            <button id="rw-cov-toggle-stops" type="button" class="btn wide" disabled>Show Unified Stops</button>
+            <button id="rw-cov-toggle-rw" type="button" class="btn small wide" disabled>Show RW Layer</button>
+            <button id="rw-cov-toggle-svc" type="button" class="btn small wide" disabled>Show Service Area</button>
+            <button id="rw-cov-toggle-stops" type="button" class="btn small wide" disabled>Show Unified Stops</button>
+        </div>
+    </details>
+
+    <details class="fold acc">
+        <summary><span>PNG layout</span></summary>
+        <div class="fold-body">
+            <label class="field-label" for="covTitle">Title</label>
+            <input id="covTitle" class="ctl">
+            <span class="field-label">Logo</span>
+            <label class="file-btn" for="covLogo">
+                <span class="fb-text"><span class="fb-main">Choose Logo</span><span class="fb-sub" id="covLogoName">No File Chosen</span></span>
+            </label>
+            <input id="covLogo" type="file" accept="image/*" hidden>
+            <div class="checkbox-row"><input id="covDots" type="checkbox" checked><label for="covDots">Include stop markers</label></div>
         </div>
     </details>
 
@@ -1622,6 +1660,13 @@ details.fold[open] > .fold-body{ animation: panel-in var(--dur-panel) var(--ease
             </div>
         </div>
     </details>
+
+    <div class="dock">
+        <div class="btn-grid">
+            <button id="rw-cov-rerun" type="button" class="btn primary">Run analysis</button>
+            <button id="rw-cov-png" type="button" class="btn" disabled title="Run the analysis first">Export PNG</button>
+        </div>
+    </div>
 </div>
 <!-- /STITCHED: RW coverage panel -->
 </section>
@@ -1808,6 +1853,7 @@ document.getElementById("sidebarToggle").addEventListener("click", function(){
 var cartoLight = L.tileLayer(
 'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=cb1_2rqj_1_ceecb152672cf866e0273c66',
 {
+    crossOrigin:'anonymous',
     attribution:'© OpenStreetMap © CARTO RZ RF',
     maxZoom:19
 });
@@ -1815,6 +1861,7 @@ var cartoLight = L.tileLayer(
 var esriSat = L.tileLayer(
 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
 {
+    crossOrigin:'anonymous',
     attribution:'Tiles © Esri RZ'
 });
 
@@ -9288,6 +9335,10 @@ async function exportMapAsPng(){
   let svcLayer = null;
   let stopsLayer = null;
   let running = false;
+  let repoData = null;            // cached { repoStops, rwJson, dropped }
+  let manualStops = [];
+  let activeSource = "repo";      // 'repo' | 'manual'
+  let pending = false;
 
   function setStatus(msg, pct) {
     statusEl.textContent = msg;
@@ -9325,23 +9376,45 @@ async function exportMapAsPng(){
   // -------------------------------------------------------------------------
   // Main 8-step pure JS pipeline (EPSG:32748)
   // -------------------------------------------------------------------------
+  function clearCoverage() {
+    const m = getLeafletMap();
+    const shown = { rw: !!rwLayer, svc: !!svcLayer, stops: !!stopsLayer };
+    [rwLayer, svcLayer, stopsLayer].forEach((l) => l && m && m.removeLayer(l));
+    rwLayer = svcLayer = stopsLayer = null;
+    btnRw.textContent = "Show RW Layer"; btnSvc.textContent = "Show Service Area"; btnStops.textContent = "Show Unified Stops";
+    return shown;
+  }
+
+  let shownBefore = { rw: false, svc: true, stops: true };
+
+  function updateCoverage() {
+    if (running) { pending = true; return; }
+    if (activeSource === "manual" && !manualStops.length) {
+      if (state) shownBefore = clearCoverage();
+      state = null; kpiEl.innerHTML = metaEl.innerHTML = "";
+      setControlsEnabled(false);
+      setStatus("Add at least one stop to run the analysis.", 0);
+      return;
+    }
+    runPipeline();
+  }
+
   async function runPipeline() {
     if (running) return;
+    if (activeSource === "manual" && !manualStops.length) return updateCoverage();
     running = true;
     setControlsEnabled(false);
     rerunBtn.disabled = true;
 
-    const m = getLeafletMap();
-    if (m) {
-      if (rwLayer) { m.removeLayer(rwLayer); rwLayer = null; btnRw.textContent = "Show RW Layer"; }
-      if (svcLayer) { m.removeLayer(svcLayer); svcLayer = null; btnSvc.textContent = "Show Service Area"; }
-      if (stopsLayer) { m.removeLayer(stopsLayer); stopsLayer = null; btnStops.textContent = "Show Unified Stops"; }
-    }
+    if (state) shownBefore = clearCoverage();
+    state = null;
 
     try {
       setStatus("Loading planar geometry engine…", 4);
       const pc = await ensurePolygonClipping();
 
+      let rwJson, stops, droppedStops;
+      if (!repoData) {
       // Fetch all 3 raw GitHub datasets concurrently
       setStatus("Fetching datasets from GitHub…", 10);
       const [stopsRes, extRes, rwRes] = await Promise.all([
@@ -9359,13 +9432,13 @@ async function exportMapAsPng(){
         rwRes.text(),
       ]);
       if (!rwText.trim()) throw new Error("RW_DKI_2025.geojson is empty in the repository. Restore the file and try again."); // STITCHED
-      const rwJson = JSON.parse(rwText);
+      rwJson = JSON.parse(rwText);
 
       // --- INPUT 1: Titik Perhentian Campuran ---
       setStatus("INPUT 1: Merging stops into EPSG:32748…", 20);
       const stopsRows = parseCsvRows(stopsText);
-      const stops = [];
-      let droppedStops = 0;
+      stops = [];
+      droppedStops = 0;
 
       for (let i = 0; i < stopsRows.length; i++) {
         const r = stopsRows[i];
@@ -9407,6 +9480,12 @@ async function exportMapAsPng(){
         });
       }
       await tick();
+
+      repoData = { repoStops: stops, rwJson, dropped: droppedStops };
+      }
+      rwJson = repoData.rwJson;
+      stops = activeSource === "repo" ? repoData.repoStops : manualStops.slice();
+      droppedStops = activeSource === "repo" ? repoData.dropped : 0;
 
       // --- INPUT 2: RW DKI ---
       setStatus("INPUT 2: Normalizing RW polygons (EPSG:32748)…", 28);
@@ -9692,6 +9771,11 @@ async function exportMapAsPng(){
 
       setControlsEnabled(true);
       setStatus("Done (EPSG:32748 planar)", 100);
+      if (!pending) {
+        if (shownBefore.rw) renderRwLayer();
+        if (shownBefore.svc) renderSvcLayer();
+        if (shownBefore.stops) btnStops.click();
+      }
     } catch (err) {
       console.error("RW coverage pipeline failed:", err);
       setStatus(`Error: ${err.message}`, 0);
@@ -9699,6 +9783,7 @@ async function exportMapAsPng(){
       running = false;
       rerunBtn.disabled = false;
       rerunBtn.textContent = state ? "Re-run" : "Run analysis";
+      if (pending) { pending = false; updateCoverage(); }
     }
   }
 
@@ -9848,68 +9933,182 @@ async function exportMapAsPng(){
 
   rerunBtn.addEventListener("click", runPipeline);
 
-  // STITCHED: PNG of the coverage map + legend (all RW, north up, no basemap)
-  function exportCoveragePng() {
+  // Manual stops
+  const $ = (id) => document.getElementById(id);
+  let timer = null;
+  function manualChanged() {
+    $("covCount").textContent = `${manualStops.length} manual stop${manualStops.length === 1 ? "" : "s"}`;
+    clearTimeout(timer);
+    timer = setTimeout(updateCoverage, 700);
+  }
+  function addStop(name, lat, lng) {
+    if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return false;
+    const n = manualStops.length + 1;
+    const [x, y] = wgs84ToUtm48s(lng, lat);
+    manualStops.push({ stop_id: `MANUAL_${n}`, stop_name: name || `Manual stop ${n}`, mode: "Manual", source: "manual", x, y });
+    return true;
+  }
+  document.querySelectorAll("#covSeg button").forEach((btn) => btn.addEventListener("click", () => {
+    if (activeSource === btn.dataset.src) return;
+    activeSource = btn.dataset.src;
+    document.querySelectorAll("#covSeg button").forEach((o) => o.setAttribute("aria-pressed", String(o === btn)));
+    $("covManual").hidden = activeSource !== "manual";
+    updateCoverage();
+  }));
+  $("covAdd").addEventListener("click", () => {
+    const lat = $("covLat").value.trim(), lng = $("covLng").value.trim();
+    if (!lat || !lng || !addStop($("covName").value.trim(), Number(lat), Number(lng))) return setStatus("Enter a valid latitude and longitude.");
+    $("covName").value = $("covLat").value = $("covLng").value = "";
+    manualChanged();
+  });
+  $("covParse").addEventListener("click", () => {
+    let added = 0; const bad = [];
+    $("covPaste").value.split(/\r?\n/).forEach((line) => {
+      if (!line.trim()) return;
+      const p = line.split(/[,;\t]/).map((v) => v.trim());
+      const [lat, lng] = p.slice(-2);
+      if (p.length >= 2 && lat && lng && addStop(p.slice(0, -2).join(", "), Number(lat), Number(lng))) added++;
+      else bad.push(line);
+    });
+    $("covPaste").value = bad.join("\n");
+    if (added) manualChanged();
+    setStatus(`Added ${added} stops.${bad.length ? ` ${bad.length} unreadable lines are left in the box.` : ""}`);
+  });
+  $("covClear").addEventListener("click", () => { manualStops = []; manualChanged(); });
+  const clickMap = getLeafletMap();
+  if (clickMap) clickMap.on("click", (e) => {
+    if (activeSource !== "manual" || !$("covClick").checked || $("tabCoverage").hidden) return;
+    if (addStop("", e.latlng.lat, e.latlng.lng)) manualChanged();
+  });
+  // load the analysis the first time the tab is opened
+  $("ribCoverage").addEventListener("click", () => { if (!state && !running) updateCoverage(); });
+
+  // PNG export: Transjakarta "Cakupan Layanan" layout
+  $("covTitle").value = `Cakupan Layanan ${new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" })}`;
+  let logoImg = null;
+  const loadImage = (src) => new Promise((res) => {
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
+  });
+  $("covLogo").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    $("covLogoName").textContent = f ? f.name : "No File Chosen";
+    logoImg = f ? await loadImage(URL.createObjectURL(f)) : null;
+  });
+
+  async function exportCoveragePng() {
     if (!state) return;
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    state.rwList.forEach((r) => r.mp.forEach((poly) => poly[0].forEach(([x, y]) => {
-      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
-    })));
-    const W = 2400, pad = 60, head = 190, legendW = 640;
-    const mapW = W - legendW - pad * 3, scale = mapW / (maxX - minX), mapH = Math.round((maxY - minY) * scale);
-    const H = head + mapH + pad * 2;
-    const cv = document.createElement("canvas");
-    cv.width = W; cv.height = H;
-    const g = cv.getContext("2d");
-    const font = (size, weight = 400) => { g.font = `${weight} ${size}px Inter, "Segoe UI", Arial, sans-serif`; };
-    g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
-    g.fillStyle = "#0f172a"; font(52, 800); g.fillText("DKI Jakarta: served population by RW", pad, 90);
-    g.fillStyle = "#475569"; font(30);
-    g.fillText("Population within 500 m of a public transport stop", pad, 140);
-    g.fillStyle = "#e2e8f0"; g.fillRect(pad, head, mapW + pad, mapH + pad);   // grey frame keeps the white class visible
-    const X = (x) => pad * 1.5 + (x - minX) * scale, Y = (y) => head + pad / 2 + (maxY - y) * scale;
-    state.rwList.forEach((r) => {
-      g.beginPath();
-      r.mp.forEach((poly) => poly.forEach((ring) => {
-        ring.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))));
-        g.closePath();
+    btnPng.disabled = true;
+    try {
+      setStatus("Drawing PNG and loading basemap…");
+      const W = 1600, H = 1130, P = 44, MX = 510, MW = W - MX - P, MH = H - P * 2, K = 2;
+      const cv = document.createElement("canvas"); cv.width = W * K; cv.height = H * K;
+      const g = cv.getContext("2d"); g.scale(K, K);
+      g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+
+      // Web Mercator, 0..1 world units
+      const merc = ([x, y]) => {
+        const [lon, lat] = utm48sToWgs84(x, y);
+        const s = Math.sin(lat * Math.PI / 180);
+        return [(lon + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
+      };
+      const project = (mp) => mp.map((poly) => poly.map((ring) => ring.map(merc)));
+      const rws = state.rwList.map((r) => ({
+        all: project(r.mp), served: project(r.served_mp || []),
+        dens: r.total_area_sqm ? r.population / r.total_area_sqm : 0,
+        island: /seribu/i.test(r.kota_administrasi),
       }));
-      g.fillStyle = popColor(r.served_population);
-      g.fill("evenodd"); // no stroke
-    });
-    // legend
-    const lx = pad * 3 + mapW;
-    let ly = head + 40;
-    g.fillStyle = "#0f172a"; font(34, 800); g.fillText("Served population per RW", lx, ly);
-    ly += 30;
-    POP_CLASSES.forEach((c) => {
-      g.fillStyle = c.color; g.fillRect(lx, ly, 56, 40);
-      g.strokeStyle = "#94a3b8"; g.lineWidth = 1.5; g.strokeRect(lx, ly, 56, 40);
-      g.fillStyle = "#0f172a"; font(30); g.fillText(c.label, lx + 76, ly + 31);
-      ly += 60;
-    });
-    const s = state.summary;
-    const sPop = s.served_population ?? s.total_served_population ?? 0;
-    const pPct = s.population_coverage_pct ?? s.overall_population_coverage_pct ?? 0;
-    ly += 40;
-    [["Served population", fmtNum(sPop, 0)], ["Total population", fmtNum(s.total_population, 0)],
-     ["Population coverage", `${fmtNum(pPct, 2)}%`], ["RW count", fmtNum(s.total_rw)]].forEach(([k, v]) => {
-      g.fillStyle = "#64748b"; font(26); g.fillText(k, lx, ly);
-      g.fillStyle = "#0f172a"; font(36, 800); g.fillText(v, lx, ly + 44);
-      ly += 92;
-    });
-    // 5 km scale bar (coordinates are metres)
-    const bar = 5000 * scale, bx = lx, by = head + mapH + pad - 20;
-    g.fillStyle = "#0f172a"; g.fillRect(bx, by, bar, 8); font(26); g.fillText("5 km", bx, by - 14);
-    cv.toBlob((blob) => {
-      if (!blob) { setStatus("PNG export failed: the browser could not create the image."); return; }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `dki_coverage_served_population_${new Date().toISOString().slice(0, 10)}.png`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      setStatus(`PNG exported: ${a.download}`);
-    }, "image/png");
+      let x0 = 1, y0 = 1, x1 = 0, y1 = 0;   // frame the mainland only
+      rws.filter((r) => !r.island).forEach((r) => r.all.forEach((p) => p[0].forEach(([x, y]) => {
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      })));
+      const sc = Math.min((MW - 30) / (x1 - x0), (MH - 30) / (y1 - y0));
+      const ox = MX + MW / 2 - (x0 + x1) / 2 * sc, oy = P + MH / 2 - (y0 + y1) / 2 * sc;
+
+      g.save(); g.beginPath(); g.rect(MX, P, MW, MH); g.clip();
+      const z = Math.min(19, Math.ceil(Math.log2(sc * K / 256))), n = 2 ** z, ts = sc / n;
+      const jobs = []; let failed = 0;
+      for (let tx = Math.floor((MX - ox) / ts); tx <= Math.floor((MX + MW - ox) / ts); tx++)
+        for (let ty = Math.floor((P - oy) / ts); ty <= Math.floor((P + MH - oy) / ts); ty++)
+          jobs.push(loadImage(L.Util.template(cartoLight._url, { z, x: tx, y: ty })).then((im) => {
+            if (im) g.drawImage(im, ox + tx * ts, oy + ty * ts, ts + 0.5, ts + 0.5); else failed++;
+          }));
+      await Promise.all(jobs);
+
+      const path = (mp) => {
+        g.beginPath();
+        mp.forEach((poly) => poly.forEach((ring) => {
+          ring.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](ox + x * sc, oy + y * sc));
+          g.closePath();
+        }));
+      };
+      // boundary: thick stroke first, fills then cover the inner lines
+      g.strokeStyle = "#333"; g.lineWidth = 3; g.lineJoin = "round";
+      rws.forEach((r) => { path(r.all); g.stroke(); });
+      const sorted = rws.map((r) => r.dens).sort((a, b) => a - b);
+      const BLUE = ["#92B4DB", "#6389B5", "#3A5F8A", "#173A63"], GRAY = ["#D9D9D9", "#BDBDBD", "#9E9E9E"];
+      const shade = (cols, d) => {
+        let i = 1;
+        while (i < cols.length && d > sorted[Math.floor(sorted.length * i / cols.length)]) i++;
+        return cols[i - 1];
+      };
+      const fill = (mp, c) => { if (!mp.length) return; path(mp); g.fillStyle = g.strokeStyle = c; g.fill("evenodd"); g.lineWidth = 0.4; g.stroke(); };
+      rws.forEach((r) => fill(r.all, shade(GRAY, r.dens)));
+      rws.forEach((r) => fill(r.served, shade(BLUE, r.dens)));
+      if ($("covDots").checked) {
+        g.fillStyle = "#fff"; g.strokeStyle = "#111"; g.lineWidth = 0.5;
+        state.stops.forEach((st) => {
+          const [x, y] = merc([st.x, st.y]);
+          g.beginPath(); g.arc(ox + x * sc, oy + y * sc, 1.6, 0, 7); g.fill(); g.stroke();
+        });
+      }
+      g.restore();
+
+      const text = (t, y, size, weight = 400, x = P, color = "#111", style = "") => {
+        g.font = `${style} ${weight} ${size}px "Segoe UI", Arial, sans-serif`; g.fillStyle = color; g.fillText(t, x, y);
+        return g.measureText(t).width;
+      };
+      if (logoImg) {
+        const k = Math.min(76 / logoImg.height, 400 / logoImg.width);
+        g.drawImage(logoImg, P, P, logoImg.width * k, logoImg.height * k);
+      } else text("transjakarta", P + 52, 44, 800);
+
+      const s = state.summary;
+      text("Luas terlayani:", 260, 16);
+      const w = text(`${s.overall_area_coverage_pct.toFixed(1)}%`, 310, 46, 800);
+      text(`(${(s.total_served_area_sqm / 1e6).toFixed(1)} km²)`, 310, 16, 400, P + w + 10);
+      text("Populasi terlayani:", 360, 16);
+      text(`${s.overall_population_coverage_pct.toFixed(2)}%`, 410, 46, 800);
+
+      const swatch = (cols, y) => {
+        g.save(); g.translate(P + 6, y); g.transform(1, 0, -0.32, 1, 0, 0);
+        cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 68 / cols.length, 0, 68 / cols.length + 0.3, 14); });
+        g.restore();
+      };
+      swatch(BLUE, 620); text("Area terlayani transportasi publik", 632, 15, 700, P + 84);
+      swatch(GRAY, 652); text("Area tidak terlayani transportasi publik", 664, 15, 700, P + 84);
+      text("Gradasi menunjukkan kepadatan suatu area", 696, 12, 400, P, "#333", "italic");
+      text("Semakin gelap warna gradasi, semakin padat suatu area", 713, 12, 400, P, "#333", "italic");
+
+      const title = $("covTitle").value.trim();
+      let size = 30;
+      g.font = `800 ${size}px "Segoe UI", Arial, sans-serif`;
+      while (g.measureText(title).width > MX - P - 24 && size > 16) g.font = `800 ${--size}px "Segoe UI", Arial, sans-serif`;
+      text(title, H - 130, size, 800);
+      text("Departemen Perencanaan, Pengembangan,", H - 94, 19);
+      text("dan Evaluasi Rute", H - 68, 19);
+      text("Peta dasar © OpenStreetMap, © CARTO", H - P, 10, 400, P, "#777");
+
+      const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
+      if (!blob) throw new Error("the browser could not create the image");
+      downloadBlob(blob, "cakupan-layanan.png");
+      setStatus(failed ? `PNG exported, but ${failed} basemap tiles failed to load.` : "PNG exported: cakupan-layanan.png");
+    } catch (err) {
+      console.error(err);
+      setStatus(`PNG export failed: ${err.message}`);
+    } finally {
+      btnPng.disabled = !state;
+    }
   }
   btnPng.addEventListener("click", exportCoveragePng);
 
