@@ -1562,7 +1562,6 @@ details.fold[open] > .fold-body{ animation: panel-in var(--dur-panel) var(--ease
     #rw-cov-progress{ width: 0%; height: 100%; border-radius: 4px; background: var(--c-accent); }
     #rw-cov-panel .kml-list button:disabled{ opacity: .45; cursor: not-allowed; }
     #rw-cov-panel .ctl{ width: 100%; box-sizing: border-box; }
-    #rw-cov-panel textarea.ctl{ height: auto; min-height: 92px; padding: 8px 10px; resize: vertical; font-family: inherit; }
     #rw-cov-panel .seg{ display: flex; }
     #rw-cov-panel .seg button{ flex: 1; }
 </style>
@@ -1572,22 +1571,16 @@ details.fold[open] > .fold-body{ animation: panel-in var(--dur-panel) var(--ease
         <div class="fold-body">
             <div class="seg" id="covSeg" role="group" aria-label="Stop data source">
                 <button type="button" data-src="repo" aria-pressed="true">Repository (default)</button>
-                <button type="button" data-src="manual" aria-pressed="false">Manual input</button>
+                <button type="button" data-src="manual" aria-pressed="false">Upload file</button>
             </div>
             <div id="covManual" hidden>
-                <label class="field-label" for="covPaste" style="margin-top:12px">Paste stops</label>
-                <textarea id="covPaste" class="ctl" placeholder="name, lat, lng (one stop per line)"></textarea>
-                <button id="covParse" type="button" class="btn small wide">Parse &amp; Add Stops</button>
-                <label class="field-label" for="covName">Single stop</label>
-                <input id="covName" class="ctl" placeholder="Stop name (optional)">
-                <div class="form-grid" style="margin-top:8px">
-                    <label>Latitude<input id="covLat" class="ctl" inputmode="decimal" placeholder="-6.1935"></label>
-                    <label>Longitude<input id="covLng" class="ctl" inputmode="decimal" placeholder="106.8230"></label>
-                </div>
-                <button id="covAdd" type="button" class="btn small accent wide">+ Add Stop</button>
-                <div class="checkbox-row"><input id="covClick" type="checkbox"><label for="covClick">Add stops by clicking the map</label></div>
-                <p class="note" id="covCount" aria-live="polite">0 manual stops</p>
-                <button id="covClear" type="button" class="btn small danger wide">Clear Manual Stops</button>
+                <label class="file-btn" for="covFile" style="margin-top:12px">
+                    <span class="fb-text"><span class="fb-main">Choose GeoJSON / CSV</span><span class="fb-sub" id="covFileName">No File Chosen</span></span>
+                </label>
+                <input id="covFile" type="file" accept=".geojson,.json,.csv" hidden>
+                <p class="hint">GeoJSON: Point features. CSV: latitude and longitude columns (lat/lng or stop_lat/stop_lon), name optional.</p>
+                <p class="note" id="covCount" aria-live="polite">No stops loaded</p>
+                <button id="covClear" type="button" class="btn small danger wide">Remove Uploaded Stops</button>
             </div>
         </div>
     </details>
@@ -1623,6 +1616,7 @@ details.fold[open] > .fold-body{ animation: panel-in var(--dur-panel) var(--ease
                 <span class="fb-text"><span class="fb-main">Choose Logo</span><span class="fb-sub" id="covLogoName">No File Chosen</span></span>
             </label>
             <input id="covLogo" type="file" accept="image/*" hidden>
+            <div class="checkbox-row"><input id="covBase" type="checkbox" checked><label for="covBase">Include basemap</label></div>
             <div class="checkbox-row"><input id="covDots" type="checkbox" checked><label for="covDots">Include stop markers</label></div>
         </div>
     </details>
@@ -9387,16 +9381,16 @@ async function exportMapAsPng(){
 
   let shownBefore = { rw: false, svc: true, stops: true };
 
+  // data changed: drop old results and wait for the Run analysis button
   function updateCoverage() {
     if (running) { pending = true; return; }
-    if (activeSource === "manual" && !manualStops.length) {
-      if (state) shownBefore = clearCoverage();
-      state = null; kpiEl.innerHTML = metaEl.innerHTML = "";
-      setControlsEnabled(false);
-      setStatus("Add at least one stop to run the analysis.", 0);
-      return;
-    }
-    runPipeline();
+    if (rwLayer || svcLayer || stopsLayer) shownBefore = clearCoverage();
+    state = null; kpiEl.innerHTML = metaEl.innerHTML = "";
+    setControlsEnabled(false);
+    rerunBtn.textContent = "Run analysis";
+    setStatus(activeSource === "manual" && !manualStops.length
+      ? "Upload a GeoJSON or CSV file of stops, then press Run analysis."
+      : "Press Run analysis to calculate coverage.", 0);
   }
 
   async function runPipeline() {
@@ -9935,19 +9929,57 @@ async function exportMapAsPng(){
 
   // Manual stops
   const $ = (id) => document.getElementById(id);
-  let timer = null;
-  function manualChanged() {
-    $("covCount").textContent = `${manualStops.length} manual stop${manualStops.length === 1 ? "" : "s"}`;
-    clearTimeout(timer);
-    timer = setTimeout(updateCoverage, 700);
-  }
-  function addStop(name, lat, lng) {
-    if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return false;
+  function addStop(name, a, b) {   // a, b = lon, lat (or UTM 48S metres)
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+    let x = a, y = b;
+    if (Math.abs(a) <= 180 && Math.abs(b) <= 90) [x, y] = wgs84ToUtm48s(a, b);
+    else if (!(a > 100000 && b > 1000000)) return false;
     const n = manualStops.length + 1;
-    const [x, y] = wgs84ToUtm48s(lng, lat);
-    manualStops.push({ stop_id: `MANUAL_${n}`, stop_name: name || `Manual stop ${n}`, mode: "Manual", source: "manual", x, y });
+    manualStops.push({ stop_id: `UPLOAD_${n}`, stop_name: name || `Stop ${n}`, mode: "Upload", source: "upload", x, y });
     return true;
   }
+  function uploadChanged(skipped) {
+    $("covCount").textContent = manualStops.length
+      ? `${fmtNum(manualStops.length)} stops loaded${skipped ? `, ${fmtNum(skipped)} skipped` : ""}` : "No stops loaded";
+    updateCoverage();
+  }
+  const num = (v) => (String(v ?? "").trim() === "" ? NaN : Number(v));
+  function readStops(text, isCsv) {
+    const out = [];   // [name, lon, lat]
+    if (isCsv) {
+      const res = Papa.parse(text.replace(/^\uFEFF/, ""), { header: true, skipEmptyLines: true, transformHeader: (h) => h.trim().toLowerCase() });
+      const pick = (keys) => keys.find((k) => (res.meta.fields || []).includes(k));
+      const lat = pick(["stop_lat", "latitude", "lat"]), lon = pick(["stop_lon", "longitude", "lon", "lng", "long"]);
+      const name = pick(["stop_name", "name", "nama"]);
+      if (!lat || !lon) throw new Error("the CSV needs latitude and longitude columns");
+      res.data.forEach((r) => out.push([r[name], num(r[lon]), num(r[lat])]));
+    } else {
+      const json = JSON.parse(text.replace(/^\uFEFF/, ""));
+      (json.features || [json]).forEach((f) => {
+        const g = f.geometry || f, p = f.properties || {};
+        const pts = g.type === "Point" ? [g.coordinates] : g.type === "MultiPoint" ? g.coordinates : [null];
+        pts.forEach((c) => out.push([p.stop_name || p.name || p.Name, num(c?.[0]), num(c?.[1])]));
+      });
+    }
+    return out;
+  }
+  $("covFile").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const rows = readStops(await f.text(), /\.csv$/i.test(f.name));
+      const previous = manualStops;
+      manualStops = [];
+      let skipped = 0;
+      rows.forEach(([name, lon, lat]) => { if (!addStop(name, lon, lat)) skipped++; });
+      if (!manualStops.length) { manualStops = previous; throw new Error("no point stops found"); }
+      $("covFileName").textContent = f.name;
+      uploadChanged(skipped);
+    } catch (err) {
+      setStatus(`Could not read ${f.name}: ${err.message}`);
+    }
+    e.target.value = "";
+  });
   document.querySelectorAll("#covSeg button").forEach((btn) => btn.addEventListener("click", () => {
     if (activeSource === btn.dataset.src) return;
     activeSource = btn.dataset.src;
@@ -9955,34 +9987,11 @@ async function exportMapAsPng(){
     $("covManual").hidden = activeSource !== "manual";
     updateCoverage();
   }));
-  $("covAdd").addEventListener("click", () => {
-    const lat = $("covLat").value.trim(), lng = $("covLng").value.trim();
-    if (!lat || !lng || !addStop($("covName").value.trim(), Number(lat), Number(lng))) return setStatus("Enter a valid latitude and longitude.");
-    $("covName").value = $("covLat").value = $("covLng").value = "";
-    manualChanged();
+  $("covClear").addEventListener("click", () => {
+    manualStops = [];
+    $("covFileName").textContent = "No File Chosen";
+    uploadChanged(0);
   });
-  $("covParse").addEventListener("click", () => {
-    let added = 0; const bad = [];
-    $("covPaste").value.split(/\r?\n/).forEach((line) => {
-      if (!line.trim()) return;
-      const p = line.split(/[,;\t]/).map((v) => v.trim());
-      const [lat, lng] = p.slice(-2);
-      if (p.length >= 2 && lat && lng && addStop(p.slice(0, -2).join(", "), Number(lat), Number(lng))) added++;
-      else bad.push(line);
-    });
-    $("covPaste").value = bad.join("\n");
-    if (added) manualChanged();
-    setStatus(`Added ${added} stops.${bad.length ? ` ${bad.length} unreadable lines are left in the box.` : ""}`);
-  });
-  $("covClear").addEventListener("click", () => { manualStops = []; manualChanged(); });
-  const clickMap = getLeafletMap();
-  if (clickMap) clickMap.on("click", (e) => {
-    if (activeSource !== "manual" || !$("covClick").checked || $("tabCoverage").hidden) return;
-    if (addStop("", e.latlng.lat, e.latlng.lng)) manualChanged();
-  });
-  // load the analysis the first time the tab is opened
-  $("ribCoverage").addEventListener("click", () => { if (!state && !running) updateCoverage(); });
-
   // PNG export: Transjakarta "Cakupan Layanan" layout
   $("covTitle").value = `Cakupan Layanan ${new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" })}`;
   let logoImg = null;
@@ -10000,7 +10009,8 @@ async function exportMapAsPng(){
     if (!state) return;
     btnPng.disabled = true;
     try {
-      setStatus("Drawing PNG and loading basemap…");
+      const withBase = $("covBase").checked;
+      setStatus(withBase ? "Drawing PNG and loading basemap…" : "Drawing PNG…");
       const W = 1600, H = 1130, P = 44, MX = 510, MW = W - MX - P, MH = H - P * 2, K = 2;
       const cv = document.createElement("canvas"); cv.width = W * K; cv.height = H * K;
       const g = cv.getContext("2d"); g.scale(K, K);
@@ -10028,11 +10038,13 @@ async function exportMapAsPng(){
       g.save(); g.beginPath(); g.rect(MX, P, MW, MH); g.clip();
       const z = Math.min(19, Math.ceil(Math.log2(sc * K / 256))), n = 2 ** z, ts = sc / n;
       const jobs = []; let failed = 0;
-      for (let tx = Math.floor((MX - ox) / ts); tx <= Math.floor((MX + MW - ox) / ts); tx++)
-        for (let ty = Math.floor((P - oy) / ts); ty <= Math.floor((P + MH - oy) / ts); ty++)
-          jobs.push(loadImage(L.Util.template(cartoLight._url, { z, x: tx, y: ty })).then((im) => {
-            if (im) g.drawImage(im, ox + tx * ts, oy + ty * ts, ts + 0.5, ts + 0.5); else failed++;
-          }));
+      if (withBase) {
+        for (let tx = Math.floor((MX - ox) / ts); tx <= Math.floor((MX + MW - ox) / ts); tx++)
+          for (let ty = Math.floor((P - oy) / ts); ty <= Math.floor((P + MH - oy) / ts); ty++)
+            jobs.push(loadImage(L.Util.template(cartoLight._url, { z, x: tx, y: ty })).then((im) => {
+              if (im) g.drawImage(im, ox + tx * ts, oy + ty * ts, ts + 0.5, ts + 0.5); else failed++;
+            }));
+      }
       await Promise.all(jobs);
 
       const path = (mp) => {
@@ -10097,7 +10109,7 @@ async function exportMapAsPng(){
       text(title, H - 130, size, 800);
       text("Departemen Perencanaan, Pengembangan,", H - 94, 19);
       text("dan Evaluasi Rute", H - 68, 19);
-      text("Peta dasar © OpenStreetMap, © CARTO", H - P, 10, 400, P, "#777");
+      if (withBase) text("Peta dasar © OpenStreetMap, © CARTO", H - P, 10, 400, P, "#777");
 
       const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
       if (!blob) throw new Error("the browser could not create the image");
